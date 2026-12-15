@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { type ProfileSegment, segmentSpeed } from '../model/dive'
 import { type Scenario, useScenarios } from '../hooks/useScenarios'
+import { DEMO_SCENARIOS } from '../model/demos'
+
+/** Préfixe des valeurs du menu désignant un scénario de démonstration */
+const DEMO = 'demo:'
 
 interface Props {
   profile: ProfileSegment[]
@@ -38,25 +42,39 @@ export function ProfileEditor({ profile, onChange, mod, maxAscentRate }: Props) 
             value={selected}
             aria-label="Scénarios mémorisés"
             onChange={(e) => {
-              const sc = scenarios.find((x) => x.title === e.target.value)
-              setSelected(e.target.value)
+              const v = e.target.value
+              const sc = v.startsWith(DEMO)
+                ? DEMO_SCENARIOS.find((x) => DEMO + x.title === v)
+                : scenarios.find((x) => x.title === v)
+              setSelected(v)
               if (sc) onChange(sc.profile.map((sg) => ({ ...sg })))
             }}
           >
             <option value="">
-              {scenarios.length ? `Scénarios mémorisés (${scenarios.length})…` : 'Aucun scénario mémorisé'}
+              Scénarios mémorisés ({scenarios.length + DEMO_SCENARIOS.length})…
             </option>
-            {scenarios.map((sc) => (
-              <option key={sc.title} value={sc.title}>
-                {sc.title}
-              </option>
-            ))}
+            <optgroup label="Démonstrations">
+              {DEMO_SCENARIOS.map((sc) => (
+                <option key={sc.title} value={DEMO + sc.title}>
+                  {sc.title}
+                </option>
+              ))}
+            </optgroup>
+            {scenarios.length > 0 && (
+              <optgroup label="Mes scénarios">
+                {scenarios.map((sc) => (
+                  <option key={sc.title} value={sc.title}>
+                    {sc.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
           <button
             className="icon-btn"
             aria-label="Supprimer le scénario sélectionné"
             title="Supprimer le scénario sélectionné"
-            disabled={!selected}
+            disabled={!selected || selected.startsWith(DEMO)}
             onClick={() => {
               if (selected && window.confirm(`Supprimer le scénario « ${selected} » ?`)) {
                 remove(selected)
@@ -103,7 +121,7 @@ export function ProfileEditor({ profile, onChange, mod, maxAscentRate }: Props) 
                     inputMode="decimal"
                     min={0}
                     max={100}
-                    step={1}
+                    step={0.1}
                     value={sg.depth}
                     aria-label={`Profondeur à la fin du segment ${i + 1}`}
                     onChange={(e) => update(i, { depth: clamp(parseFloat(e.target.value), 0, 100) })}
@@ -171,7 +189,7 @@ export function ProfileEditor({ profile, onChange, mod, maxAscentRate }: Props) 
 
       <SaveScenarioDialog
         open={saveOpen}
-        initialTitle={selected}
+        initialTitle={selected.startsWith(DEMO) ? selected.slice(DEMO.length) : selected}
         scenarios={scenarios}
         onCancel={() => setSaveOpen(false)}
         onSave={(title) => {

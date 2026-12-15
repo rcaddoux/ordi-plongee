@@ -82,6 +82,29 @@ export function UserGuide({ open, onClose }: Props) {
             profil, et 🗑 supprime le scénario sélectionné. Seul le profil est mémorisé : les réglages de l'ordinateur
             restent ceux en cours.
           </p>
+          <p>
+            Le menu propose aussi des <b>démonstrations</b>, toujours disponibles et non supprimables. Les durées
+            annoncées sont des temps de fond, descente à 20 m/min comprise. Quand un profil s'arrête en profondeur,
+            l'ordinateur effectue la fin de la remontée.
+          </p>
+          <ul>
+            <li>
+              <b>40' / 15m</b>, <b>45' / 20m</b>, <b>15' / 40m</b>, <b>13' / 50m</b> et <b>10' / 60m</b> : plongées
+              de plus en plus profondes, de la plongée sans palier à la plongée avec plusieurs paliers.
+            </li>
+            <li>
+              <b>15' / 40m - Alarme de vitesse</b> : remontée à 27 m/min de 35 à 15 m. L'alarme de vitesse se
+              déclenche, sans infraction.
+            </li>
+            <li>
+              <b>10' / 60m - Alarme de palier</b> : remontée normale jusqu'à 10 m, remontée rapide jusqu'à 2 m, puis
+              redescente à 9 m en 1 minute. L'alarme de palier se déclenche, sans infraction.
+            </li>
+            <li>
+              <b>10' / 60m - Paliers non exécutés</b> : même début, puis sortie de l'eau sans réimmersion. Le plongeur
+              reste plus de 3 minutes au-dessus du plafond : infraction.
+            </li>
+          </ul>
         </details>
 
         <details>
@@ -95,6 +118,9 @@ export function UserGuide({ open, onClose }: Props) {
               <b>⏮</b> revient au début, <b>−1'</b> et <b>+1'</b> reculent ou avancent d'une minute.
             </li>
             <li>Le curseur permet de se placer à n'importe quel instant.</li>
+            <li>
+              Les boutons <b>⏮</b> et <b>▶ / ❚❚</b> sont aussi présents sous l'écran de l'ordinateur.
+            </li>
             <li>
               Un clic dans le graphique « Visualisation de la plongée », dans celui des compartiments au cours du temps
               ou sur une courbe du graphique « Tension d'azote et M-Values » place aussi le curseur à cet instant.
@@ -116,7 +142,7 @@ export function UserGuide({ open, onClose }: Props) {
           </p>
           <ul>
             <li>
-              <b>Mode</b> : <b>Loisir</b> (informations essentielles) ou <b>Tech</b> (tous les détails du calcul).
+              <b>Mode</b> : <b>Loisir</b> (informations essentielles) ou <b>Tech</b> (GF et informations avancées).
             </li>
             <li>
               <b>Niveau de prudence</b> (Loisir) : P0 Standard (GF 90/90), P1 Prudent (85/85, par défaut), P2 Très
@@ -143,10 +169,26 @@ export function UserGuide({ open, onClose }: Props) {
             <b>Réinitialiser les réglages</b> revient aux valeurs par défaut. Changer un réglage recalcule
             immédiatement toute la plongée.
           </p>
+          <p>
+            Le bouton 🔊, en haut de l'ordinateur, active ou coupe les <b>alarmes sonores</b> (activées par défaut).
+          </p>
+          <p>
+            Le bouton ◐, à gauche de l'engrenage, bascule l'écran entre l'habillage <b>couleur</b> (fond noir) et
+            l'habillage <b>monochrome</b>, façon écran à cristaux liquides, aux chiffres en police matricielle. En
+            monochrome, les avertissements s'affichent en vidéo inverse ; en cas d'alarme, les valeurs en cause et la
+            flèche clignotent. Le choix est mémorisé. Dans les deux habillages, chaque information garde toujours la
+            même place à l'écran.
+          </p>
         </details>
 
         <details>
           <summary>5. Lire les graphiques et le protocole</summary>
+          <p>
+            Un clic sur le titre d'un pavé graphique, ou du pavé « Profil de plongée », le replie ou le déplie (▾ /
+            ▸). Sur mobile, les pavés graphiques sont repliés au chargement de la page ; le profil, lui, est toujours
+            ouvert au chargement ; la barre de lecture sous « Visualisation de la plongée » reste
+            visible même repliée.
+          </p>
           <ul>
             <li>
               <b>Visualisation de la plongée</b> : la profondeur au cours du temps et le plafond de décompression en
@@ -226,16 +268,17 @@ export function UserGuide({ open, onClose }: Props) {
           <summary>Ce qu'affiche l'écran en plongée</summary>
           <ul>
             <li>
-              <b>PROF.</b> et <b>DURÉE</b> : profondeur actuelle et temps écoulé depuis l'immersion. La flèche indique
-              la descente (▼) ou la remontée (▲), avec la vitesse.
+              <b>PROF.</b> et <b>DURÉE</b> : profondeur actuelle et temps écoulé depuis l'immersion. La flèche, au
+              centre, indique la descente (▼) ou la remontée (▲), avec la vitesse ; rien ne s'affiche à vitesse nulle.
             </li>
             <li>
               <b>SANS PALIER (NDL)</b> : minutes restantes à cette profondeur avant que des paliers deviennent
-              obligatoires. Au-delà de 99 min, l'écran affiche « 99+ ». Le chiffre passe en alerte sous 5 min.
+              obligatoires. Au-delà de 99 min, l'écran affiche « 99+ ». Sous 5 min, il passe en alerte : en orange à l'écran couleur,
+              libellé en vidéo inverse à l'écran monochrome.
             </li>
             <li>
               <b>PALIER OBLIGATOIRE</b> : profondeur et durée du prochain palier dès que la remontée directe n'est plus
-              permise. L'écran indique <b>PALIER EN COURS</b> une fois le palier atteint.
+              permise. Une fois le palier atteint, la durée affichée est décomptée.
             </li>
             <li>
               <b>PALIER SÉCURITÉ</b> : compte à rebours du palier de sécurité, pendant la remontée calculée par
@@ -270,7 +313,7 @@ export function UserGuide({ open, onClose }: Props) {
             </li>
             <li>
               <b>Un palier commencé doit être fait jusqu'au bout.</b> Dès que le plongeur arrive à un palier,
-              l'ordinateur affiche « PALIER EN COURS » et décompte sa durée. Il n'annonce le palier suivant qu'une fois
+              l'ordinateur décompte sa durée. Il n'annonce le palier suivant qu'une fois
               ce décompte terminé, même si les tissus permettraient de remonter plus tôt. Le temps ne s'écoule que si
               le plongeur reste à la profondeur du palier ou plus bas. S'il redescend de plus de 3 m sous le palier,
               l'ordinateur l'abandonne et refait son calcul.
@@ -390,24 +433,30 @@ export function UserGuide({ open, onClose }: Props) {
 
         <details>
           <summary>Alarmes</summary>
+          <p>
+            Une alarme est à la fois <b>visuelle</b> et <b>sonore</b>. Le cadre de l'écran clignote (en rouge à
+            l'écran couleur, en noir à l'écran monochrome) et la valeur en cause clignote (en rouge à l'écran
+            couleur). Chaque alarme a son propre son, qui se répète tant qu'elle dure. Le son ne retentit que pendant
+            la lecture animée (▶), et peut être coupé avec le bouton 🔊.
+          </p>
           <ul>
             <li>
-              <b>REMONTÉE TROP RAPIDE</b> : la vitesse de remontée dépasse la vitesse maximale réglée.
+              <b>Remontée trop rapide</b> (bips aigus rapprochés) : la vitesse de remontée dépasse la vitesse maximale
+              réglée. La flèche ▲ grossit et clignote, et la vitesse clignote (en
+              vidéo inverse à l'écran monochrome).
             </li>
             <li>
-              <b>PLAFOND DÉPASSÉ — REDESCENDRE</b> : le plongeur est remonté au-dessus du plafond alors que des paliers
-              sont dus.
+              <b>Plafond dépassé ou palier non terminé</b> (deux tons alternés) : le plongeur est remonté au-dessus du
+              plafond alors que des paliers sont dus, ou a quitté un palier avant la fin de son décompte. Le libellé
+              devient <b>▼ REDESCENDRE ▼</b> et le palier à rejoindre clignote. En mode Tech, la valeur du
+              <b>PLAFOND</b> clignote aussi, en vidéo inverse à l'écran monochrome.
             </li>
             <li>
-              <b>PALIER … NON TERMINÉ — REDESCENDRE</b> : le plongeur a quitté un palier avant la fin de son décompte.
-            </li>
-            <li>
-              <b>ppO₂</b> : la profondeur dépasse la MOD du mélange, donc la ppO₂ maximale réglée est dépassée.
-            </li>
-            <li>
-              <b>MODE DÉCO · PALIERS OBLIGATOIRES</b> : la limite sans palier est dépassée.
+              <b>ppO₂ dépassée</b> (bip long) : la profondeur dépasse la MOD du mélange. La profondeur clignote, ainsi
+              que le mélange en mode Loisir, ou la ppO₂ et la MOD en mode Tech.
             </li>
           </ul>
+          <p>Si plusieurs alarmes sont actives, la plus grave l'emporte : plafond, puis vitesse, puis ppO₂.</p>
           <p>Le pavé du profil signale aussi à l'avance une remontée trop rapide ou une profondeur au-delà de la MOD.</p>
         </details>
 
@@ -425,12 +474,12 @@ export function UserGuide({ open, onClose }: Props) {
           <ul>
             <li>
               <b>Loisir</b> : l'ordinateur se verrouille en mode <b>SOS</b>. Il n'affiche plus que la profondeur et la
-              durée, et ne calcule plus de paliers.
+              durée, avec « SOS » à la place des paliers, et ne calcule plus de paliers.
             </li>
             <li>
               <b>Tech</b> : l'ordinateur ne se verrouille pas et continue à afficher la procédure de désaturation
               (paliers, DTR). Après la plongée, le mode surface affiche un avertissement{' '}
-              <b>INFRACTION</b> avec sa cause.
+              <b>INFRACTION</b> avec sa cause, sous le temps d'interdiction de vol.
             </li>
           </ul>
           <p>
@@ -443,7 +492,7 @@ export function UserGuide({ open, onClose }: Props) {
           <summary>Mode surface et interdiction de vol</summary>
           <ul>
             <li>
-              Avant l'immersion, l'ordinateur est en mode surface : heure, et « prêt à plonger ». Les tissus sont à
+              Avant l'immersion, l'ordinateur est en mode surface et affiche l'heure. Les tissus sont à
               l'équilibre avec l'air en surface. L'horloge est simulée : la mise à l'eau a lieu à l'heure d'ouverture
               de la page.
             </li>

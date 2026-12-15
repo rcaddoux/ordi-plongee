@@ -22,7 +22,7 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
           {(
             [
               ['loisir', 'Loisir', 'Informations essentielles'],
-              ['tech', 'Tech', 'GF et détails'],
+              ['tech', 'Tech', 'GF et informations avancées'],
             ] as const
           ).map(([k, label, sub]) => (
             <button key={k} role="radio" aria-checked={mode === k} className={mode === k ? 'on' : ''} onClick={() => onMode(k)}>

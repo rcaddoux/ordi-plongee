@@ -4,6 +4,8 @@ import { type Settings, inspiredN2 } from '../model/buhlmann'
 import type { Dive } from '../model/dive'
 import { fmtMinSec } from '../format'
 import { niceTicks, useWidth } from './useWidth'
+import { PanelTitle } from './Collapsible'
+import { useCollapsed } from './useCollapsed'
 import { rampColor } from './colors'
 
 interface Props {
@@ -19,6 +21,7 @@ const M = { top: 14, right: 14, bottom: 30, left: 44 }
 /** Charge en azote des 16 compartiments au cours de la plongée. */
 export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
+  const [collapsed, toggle] = useCollapsed()
   const [hover, setHover] = useState<{ t: number; i: number } | null>(null)
   const dragging = useRef(false)
 
@@ -66,8 +69,10 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <h3>Charge en azote des 16 compartiments au cours du temps</h3>
+        <PanelTitle collapsed={collapsed} onToggle={toggle}>Charge en azote des 16 compartiments au cours du temps</PanelTitle>
       </div>
+      {!collapsed && (
+        <>
       <div className="legend">
         <span className="legend-item">
           <i className="sw sw-ramp" /> Compartiments 1 → 16 (période courte → longue)
@@ -155,6 +160,8 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   )
 }

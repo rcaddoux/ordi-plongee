@@ -2,6 +2,8 @@ import { type ReactNode, useMemo, useRef, useState } from 'react'
 import type { Dive } from '../model/dive'
 import { fmtMinSec } from '../format'
 import { niceTicks, useWidth } from './useWidth'
+import { PanelTitle } from './Collapsible'
+import { useCollapsed } from './useCollapsed'
 
 interface Props {
   dive: Dive
@@ -18,6 +20,7 @@ const M = { top: 16, right: 14, bottom: 30, left: 40 }
 
 export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
+  const [collapsed, toggle] = useCollapsed()
   const [hover, setHover] = useState<number | null>(null)
   const dragging = useRef(false)
 
@@ -81,7 +84,8 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <h3>Visualisation de la plongée</h3>
+        <PanelTitle collapsed={collapsed} onToggle={toggle}>Visualisation de la plongée</PanelTitle>
+        {!collapsed && (
         <div className="legend">
           <span className="legend-item">
             <i className="sw sw-line" style={{ background: 'var(--series-1)' }} /> Profondeur
@@ -90,7 +94,10 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
             <i className="sw sw-area" style={{ background: 'var(--series-2)' }} /> Plafond (zone interdite)
           </span>
         </div>
+        )}
       </div>
+      {!collapsed && (
+        <>
       <svg
         width={W}
         height={H}
@@ -164,6 +171,8 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
           <div><i className="sw sw-area" style={{ background: 'var(--series-2)' }} /> plafond {hov.ceiling > 0 ? `${hov.ceiling.toFixed(1)} m` : '—'}</div>
           <div className="tt-hint">cliquer pour s'y placer</div>
         </div>
+      )}
+        </>
       )}
       {children}
     </div>

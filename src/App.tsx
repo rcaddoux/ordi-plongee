@@ -9,9 +9,14 @@ import { TissueTimeChart } from './components/TissueTimeChart'
 import { DesaturationChart } from './components/DesaturationChart'
 import { DEFAULT_PROFILE, ProfileEditor } from './components/ProfileEditor'
 import { AscentPanel } from './components/AscentPanel'
+import type { Skin } from './components/DiveComputer'
+import { unlockAudio } from './components/alarmSound'
+import { DisclaimerDialog } from './components/DisclaimerDialog'
+import { PanelTitle } from './components/Collapsible'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TimeControls } from './components/TimeControls'
 import { UserGuide } from './components/UserGuide'
+import '@fontsource/dotgothic16/latin-400.css'
 import './App.css'
 
 interface Saved {
@@ -19,6 +24,8 @@ interface Saved {
   settings: Settings
   mode: DisplayMode
   recPreset: RecPreset
+  skin: Skin
+  sound: boolean
 }
 
 const STORAGE_KEY = 'ordi-plongee:v2'
@@ -29,6 +36,8 @@ function load(): Saved {
     settings: DEFAULT_SETTINGS,
     mode: 'loisir',
     recPreset: 'P1',
+    skin: 'color',
+    sound: true,
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -47,6 +56,8 @@ function load(): Saved {
       },
       mode: v.mode === 'tech' ? 'tech' : 'loisir',
       recPreset: v.recPreset && v.recPreset in REC_PRESETS ? v.recPreset : 'P1',
+      skin: v.skin === 'mono' ? 'mono' : 'color',
+      sound: v.sound !== false,
     }
   } catch {
     return fallback
@@ -62,6 +73,8 @@ export default function App() {
     return m ? (m[1] as DisplayMode) : initial.mode
   })
   const [recPreset, setRecPreset] = useState<RecPreset>(initial.recPreset)
+  const [skin, setSkin] = useState<Skin>(initial.skin)
+  const [sound, setSound] = useState(initial.sound)
   const tech = mode === 'tech'
   // En mode Loisir, les GF viennent du pré-réglage P0/P1/P2 ; les réglages Tech sont conservés à part.
   const eff = useMemo<Settings>(
@@ -75,6 +88,8 @@ export default function App() {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(30)
   const [guideOpen, setGuideOpen] = useState(false)
+  // Pavé « Profil de plongée » : repliable, toujours ouvert au chargement (y compris sur mobile)
+  const [profileCollapsed, setProfileCollapsed] = useState(false)
   // Horloge simulée : la mise à l'eau a lieu à l'heure d'ouverture de la page
   const [clockStart] = useState(() => {
     const d = new Date()
@@ -85,11 +100,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile, settings, mode, recPreset }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile, settings, mode, recPreset, skin, sound }))
     } catch {
       // stockage indisponible (navigation privée, iframe) : on continue sans sauvegarde
     }
-  }, [profile, settings, mode, recPreset])
+  }, [profile, settings, mode, recPreset, skin, sound])
 
   // Après le dernier segment saisi, l'ordinateur gère la remontée et les paliers.
   // Mode Loisir : un palier quitté trop tôt reste exigé tant qu'il n'est pas terminé.
@@ -99,6 +114,14 @@ export default function App() {
 
   // Lecture animée : `speed` minutes de plongée par minute réelle
   const last = useRef<number | null>(null)
+  /** Lecture / pause (barre de temps et boutons de l'ordinateur sur mobile) */
+  const handlePlay = (p: boolean) => {
+    if (p && tc >= dive.totalTime) setT(0)
+    // Le son n'est permis qu'après une action de l'utilisateur
+    if (p) unlockAudio()
+    setPlaying(p)
+  }
+
   useEffect(() => {
     if (!playing) return
     let raf = 0
@@ -126,14 +149,25 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <div className="title-row">
-          <h1>Simulateur d'ordinateur de plongée</h1>
-          <button className="guide-link" onClick={() => setGuideOpen(true)}>
-            Mode d'emploi
+          <h1>
+            Ordinateur de plongée <span className="title-sub">Bühlmann / ZH-L16C + GF</span>
+          </h1>
+          <button
+            className="guide-link"
+            onClick={() => setGuideOpen(true)}
+            aria-label="Mode d'emploi"
+            title="Mode d'emploi"
+          >
+            {/* Livre ouvert */}
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+              <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+            </svg>
+            <span className="guide-label" aria-hidden="true">
+              Mode d'emploi
+            </span>
           </button>
         </div>
-        <p className="disclaimer-top" role="note">
-          ⚠ Outil pédagogique uniquement. Il ne doit pas servir à planifier une plongée réelle.
-        </p>
       </header>
 
       <main className="layout">
@@ -146,11 +180,27 @@ export default function App() {
             mode={mode}
             recPreset={recPreset}
             onSettings={() => setSettingsOpen(true)}
+            skin={skin}
+            onToggleSkin={() => setSkin((k) => (k === 'mono' ? 'color' : 'mono'))}
+            playing={playing}
+            onPlay={handlePlay}
+            onRewind={() => setT(0)}
+            sound={sound}
+            onToggleSound={() => {
+              if (!sound) unlockAudio()
+              setSound(!sound)
+            }}
           />
           <section className="panel">
-            <h2>Profil de plongée</h2>
-            <ProfileEditor profile={profile} onChange={setProfile} mod={maxOperatingDepth(eff)} maxAscentRate={eff.ascentRate} />
-            <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
+            <PanelTitle level="h2" collapsed={profileCollapsed} onToggle={() => setProfileCollapsed((c) => !c)}>
+              Profil de plongée
+            </PanelTitle>
+            {!profileCollapsed && (
+              <>
+                <ProfileEditor profile={profile} onChange={setProfile} mod={maxOperatingDepth(eff)} maxAscentRate={eff.ascentRate} />
+                <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
+              </>
+            )}
           </section>
         </div>
         <div className="col-charts">
@@ -161,10 +211,7 @@ export default function App() {
               playing={playing}
               speed={speed}
               onSeek={setT}
-              onPlay={(p) => {
-                if (p && tc >= dive.totalTime) setT(0)
-                setPlaying(p)
-              }}
+              onPlay={handlePlay}
               onSpeed={setSpeed}
             />
           </ProfileChart>
@@ -174,6 +221,7 @@ export default function App() {
         </div>
       </main>
       <UserGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <DisclaimerDialog />
       <SettingsDialog
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}

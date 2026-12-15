@@ -4,6 +4,8 @@ import { type Settings, ambientPressure, currentGF, depthFromPressure, gfAtDepth
 import { type Dive, desaturationStart } from '../model/dive'
 import { fmtMinSec } from '../format'
 import { niceTicks, useWidth } from './useWidth'
+import { PanelTitle } from './Collapsible'
+import { useCollapsed } from './useCollapsed'
 import { rampColor } from './colors'
 
 interface Props {
@@ -25,6 +27,7 @@ const ALL = ZHL16C.map((_, i) => i)
  */
 export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
+  const [collapsed, toggleCollapsed] = useCollapsed()
   // Filtre « Directeur » (par défaut) : suit automatiquement le compartiment directeur à l'instant t.
   // Sinon, sélection manuelle.
   const [followLeading, setFollowLeading] = useState(true)
@@ -137,8 +140,10 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <h3>Tension d'azote et M-Values pendant la phase de désaturation</h3>
+        <PanelTitle collapsed={collapsed} onToggle={toggleCollapsed}>Tension d'azote et M-Values pendant la phase de désaturation</PanelTitle>
       </div>
+      {!collapsed && (
+        <>
       <div className="legend">
         <span className="legend-item">
           <i className="sw sw-ramp" /> Tension des compartiments 1 → 16
@@ -360,15 +365,7 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
           )}
         </div>
       )}
-      {hasPhase && (
-        <p className="hint">
-          Remontée finale de {fmtMinSec(t0)} à {fmtMinSec(dive.surfaceTime)}
-          {t < t0 ? ' : elle n’a pas encore commencé à l’instant choisi' : ''}. Au-dessus de la ppN₂ inspirée, le
-          compartiment élimine de l'azote ; en dessous, il en absorbe. La zone verte va de la pression ambiante (GF 0 %)
-          à la M-value (GF 100 %) : c'est la sursaturation que le modèle tolère. Le GF fixe la part de cette zone que
-          l'ordinateur autorise : la M-value réduite se trouve à GF % de sa hauteur, et le compartiment ne doit pas la
-          franchir.
-        </p>
+        </>
       )}
     </div>
   )

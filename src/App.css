@@ -5,6 +5,11 @@
 }
 .app-header { margin-bottom: 12px; }
 .app-header h1 { font-size: 1.4rem; }
+.app-header h1 .title-sub { font-size: 0.95rem; font-weight: 500; color: var(--text-secondary); margin-left: 4px; }
+/* Écran plus haut que large : sous-titre sur sa propre ligne */
+@media (orientation: portrait) {
+  .app-header h1 .title-sub { display: block; margin: 2px 0 0; }
+}
 .app-header p { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.9rem; }
 
 /* ---------- Mise en page ---------- */
@@ -234,7 +239,6 @@ table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 /* ---------- En-tête ---------- */
 .app-header { display: block; }
 .title-row { grid-area: title; display: flex; align-items: center; gap: 10px; }
-.disclaimer-top { grid-area: warn; margin: 4px 0 0 !important; color: var(--warning) !important; font-size: 0.88rem !important; font-weight: 500; }
 
 /* ---------- Modale ---------- */
 .modal {
@@ -249,10 +253,8 @@ table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 
 /* ---------- SOS ---------- */
 .lcd-sos-screen { border-color: #5a1010; }
-.lcd-sos {
-  text-align: center; font-size: 4rem; font-weight: 800; letter-spacing: 0.2em;
-  color: #ff5a5b; padding: 18px 0 10px; animation: pulse 1s ease-in-out infinite alternate;
-}
+/* « SOS » occupe la zone des paliers, à la taille des paliers (.lcd-huge) */
+.lcd-sos { color: #ff5a5b; letter-spacing: 0.2em; padding-left: 0.2em; animation: pulse 1s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .lcd-sos { animation: none; } }
 .sos-line { stroke: var(--critical); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .sos-text { fill: var(--critical); font-size: 11px; font-weight: 700; }
@@ -324,10 +326,11 @@ input[type='text'] {
 
 /* ---------- Mode d'emploi ---------- */
 .guide-link {
-  background: none; border: 0; padding: 2px 0; cursor: pointer;
-  color: var(--accent); font-size: 1rem; text-decoration: underline; text-underline-offset: 3px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; cursor: pointer;
+  background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--accent);
 }
-.guide-link:hover { color: #fff; }
+.guide-link:hover { color: #fff; background: var(--surface-2); }
 .guide-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 .guide-intro { font-size: 0.92rem; color: #d3d3d3; margin-top: 0; }
 .guide-part { font-size: 0.95rem; color: var(--accent); margin: 16px 0 4px; }
@@ -360,3 +363,156 @@ input[type='text'] {
 .ascent-details { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 10px; }
 .ascent-details > summary { cursor: pointer; font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; }
 .ascent-details:not([open]) > summary { margin-bottom: 0; }
+
+/* ---------- Habillage monochrome (écran à cristaux liquides) ---------- */
+.skin-mono .computer-bezel {
+  background: linear-gradient(160deg, #5b5f63, #2e3134 55%, #45494d);
+}
+.skin-mono .lcd {
+  --lcd-ink: #1d2417;
+  /* Fond unique des vidéos inverses : celui de la vitesse de remontée (encre à 85 % d'opacité) */
+  --lcd-inv: #32392a;
+  --lcd-ghost: rgba(29, 36, 23, 0.1);
+  background: linear-gradient(170deg, #b9c49f, #a6b28a 60%, #9aa77e);
+  border: 3px solid #23271f;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  color: var(--lcd-ink);
+  text-shadow: 1px 1px 0 rgba(29, 36, 23, 0.18);
+  font-weight: 700;
+}
+/* Toute l'encre de l'écran est d'une seule couleur */
+.skin-mono .lcd *,
+.skin-mono .lcd-main.lcd-warn .lcd-huge, .skin-mono .lcd-main.lcd-warn .lcd-label,
+.skin-mono .lcd-main.lcd-safety .lcd-huge, .skin-mono .lcd-main.lcd-safety .lcd-label,
+.skin-mono .lcd-nofly.on .lcd-nofly-value {
+  color: var(--lcd-ink);
+}
+.skin-mono .lcd-top, .skin-mono .lcd-main { border-bottom-color: rgba(29, 36, 23, 0.35); }
+.skin-mono .lcd-label { font-weight: 600; opacity: 0.8; }
+.skin-mono .lcd-unit, .skin-mono .lcd-small, .skin-mono .lcd-huge-unit { opacity: 0.85; }
+/* Valeur éteinte : segments à peine visibles */
+.skin-mono .lcd-nofly-value { opacity: 0.3; }
+.skin-mono .lcd-nofly.on .lcd-nofly-value { opacity: 1; }
+/* Avertissements : étiquette en vidéo inverse */
+.skin-mono .lcd-main.lcd-warn .lcd-label,
+.skin-mono .lcd-warn-text, .skin-mono .lcd-surface-tag, .skin-mono .lcd-mid.lcd-inv {
+  background: var(--lcd-ink); color: #b3be98; text-shadow: none; padding: 0 5px; border-radius: 2px; display: inline-block;
+}
+/* Alarmes : vidéo inverse pour la flèche, la vitesse et les messages ; les valeurs clignotent */
+.skin-mono .lcd-sos-msg, .skin-mono .lcd-arrow-alarm .lcd-small {
+  background: var(--lcd-ink); color: #b3be98; text-shadow: none; padding: 0 5px; border-radius: 2px;
+}
+.skin-mono .lcd-sos-screen { border-color: #23271f; }
+.skin-mono .lcd-sos { color: var(--lcd-ink); }
+/* Chiffres en police matricielle (DotGothic16, OFL) */
+.skin-mono .lcd-big, .skin-mono .lcd-huge, .skin-mono .lcd-mid, .skin-mono .lcd-nofly-value {
+  font-family: 'DotGothic16', ui-monospace, monospace; font-weight: 400;
+}
+
+/* Ligne du haut en plongée : indicateur de vitesse centré, à position fixe */
+.lcd-top-3 { display: grid; grid-template-columns: 1fr 84px 1fr; align-items: end; }
+.lcd-top-3 .lcd-arrow { white-space: nowrap; }
+
+/* ---------- Alarmes visuelles (les deux habillages) ---------- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+/* Cadre de l'écran qui clignote tant qu'une alarme est active */
+.lcd.lcd-alarming { animation: alarm-frame 1s steps(2, start) infinite; }
+@keyframes alarm-frame {
+  from { box-shadow: inset 0 0 0 3px #ff5a5b, inset 0 0 26px rgba(255, 90, 91, 0.45); }
+  to { box-shadow: inset 0 0 0 3px transparent; }
+}
+.lcd-main.lcd-main-alarm .lcd-label,
+.lcd-main.lcd-main-alarm .lcd-huge, .lcd-main.lcd-main-alarm .lcd-huge span { color: #ff5a5b; font-weight: 700; }
+.lcd-arrow-alarm > span { font-size: 1.8rem; color: #ff5a5b; padding: 0 4px; border-radius: 2px; }
+.lcd-arrow-alarm .lcd-small { font-weight: 700; }
+/* Emplacement réservé (vide sans infraction) : la mise en page ne bouge pas */
+.lcd-infraction { height: 36px; padding-top: 8px; text-align: center; font-size: 0.72rem; line-height: 1.5; color: #bdbdbd; }
+
+.skin-mono .lcd.lcd-alarming { animation-name: alarm-frame-mono; }
+@keyframes alarm-frame-mono {
+  from { box-shadow: inset 0 0 0 3px #a6b28a, inset 0 0 0 7px #1d2417; }
+  to { box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
+}
+.skin-mono .lcd-main.lcd-main-alarm .lcd-label { color: #b3be98; }
+.skin-mono .lcd-main.lcd-main-alarm .lcd-huge, .skin-mono .lcd-main.lcd-main-alarm .lcd-huge span { color: var(--lcd-ink); }
+.skin-mono .lcd-arrow-alarm .lcd-small { color: #b3be98; }
+/* Triangle de remontée trop rapide : clignote seulement, sans vidéo inverse */
+.skin-mono .lcd-arrow-alarm > span { color: var(--lcd-ink); background: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lcd.lcd-alarming { animation: none; box-shadow: inset 0 0 0 3px #ff5a5b; }
+  .skin-mono .lcd.lcd-alarming { box-shadow: inset 0 0 0 3px #a6b28a, inset 0 0 0 7px #1d2417; }
+}
+
+/* ---------- Positions fixes des informations de l'écran ---------- */
+.lcd-top { height: 60px; flex: none; }
+.lcd-main { height: 82px; flex: none; display: flex; flex-direction: column; align-items: center; }
+.lcd-main .lcd-label { height: 16px; line-height: 16px; }
+.lcd-arrow > span { display: block; height: 28px; line-height: 28px; }
+.lcd-arrow .lcd-small { height: 14px; line-height: 14px; }
+.lcd-nofly { height: 68px; flex: none; }
+
+/* ---------- Taille de l'écran ajustée aux informations (fixe pour un mode donné) ---------- */
+.lcd { height: 268px; }
+.computer.mode-tech .lcd { height: 316px; }
+.lcd-nofly { height: 60px; padding-top: 8px; }
+.lcd-infraction { height: 24px; padding-top: 6px; font-size: 0.66rem; white-space: nowrap; }
+/* Plafond dépassé (Tech) : valeur en vidéo inverse à l'écran monochrome */
+
+.skin-mono .lcd-mid > span { color: inherit; }
+
+/* Vidéo inverse homogène (écran monochrome) : même fond et même encre pour toutes les inversions */
+.skin-mono .lcd-main.lcd-warn .lcd-label, .skin-mono .lcd-warn-text, .skin-mono .lcd-surface-tag,
+.skin-mono .lcd-mid.lcd-inv, .skin-mono .lcd-sos-msg, .skin-mono .lcd-arrow-alarm .lcd-small {
+  background: var(--lcd-inv); color: #b3be98; opacity: 1;
+}
+/* Valeurs de la grille en vidéo inverse : bloc ajusté au texte, sans changer la hauteur des lignes */
+.skin-mono .lcd-grid .lcd-mid.lcd-warn-text, .skin-mono .lcd-grid .lcd-mid.lcd-inv { display: block; width: fit-content; }
+
+/* ---------- Boutons du boîtier (lecture / pause, retour au début) ---------- */
+.computer-controls { display: flex; justify-content: center; align-items: center; gap: 18px; padding-top: 6px; }
+.hw-btn {
+  width: 36px; height: 36px; border-radius: 50%; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; color: #d7dce0;
+  background: radial-gradient(circle at 35% 30%, #5d646b, #2a2e32 70%);
+  border: 1px solid #15171a;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.hw-btn:active { transform: translateY(1px); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+.hw-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skin-mono .hw-btn { background: radial-gradient(circle at 35% 30%, #7a8086, #3d4145 70%); }
+/* Marge sous les boutons du boîtier */
+.computer-bezel { padding-bottom: 8px; }
+
+/* ---------- Avertissement au chargement ---------- */
+.modal-disclaimer { width: min(440px, calc(100vw - 24px)); padding: 20px 22px; }
+.disclaimer-title { font-size: 1.1rem; margin: 0 0 10px; }
+.disclaimer-msg { color: var(--warning); font-size: 1rem; font-weight: 500; line-height: 1.5; margin: 0 0 18px; }
+.disclaimer-actions { display: flex; justify-content: flex-end; }
+
+/* ---------- En-tête : icône « Mode d'emploi » à droite, libellé si la place le permet ---------- */
+.title-row { display: flex; align-items: center; gap: 12px; }
+.title-row .guide-link { margin-left: auto; flex: none; width: auto; min-width: 34px; gap: 8px; padding: 0 6px; }
+.guide-label { display: none; font-size: 0.92rem; white-space: nowrap; }
+@media (min-width: 640px) {
+  .guide-label { display: inline; }
+  .title-row .guide-link { padding: 0 10px 0 8px; }
+}
+
+/* ---------- Pavés graphiques repliables ---------- */
+.panel-title { margin: 0; font-size: inherit; }
+.collapse-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0; margin: 0;
+  background: none; border: 0; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.collapse-btn:hover .chev { color: var(--text-primary); }
+.collapse-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.chev { display: inline-block; width: 1em; font-size: 1.25em; line-height: 1; text-align: center; flex: none; color: var(--text-secondary); transition: transform 0.15s; }
+.chev-closed { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+/* Pavé replié : pas d'espace sous le titre */
+.panel > .panel-title:has(.chev-closed), .chart-head:has(.chev-closed) { margin-bottom: 0; }

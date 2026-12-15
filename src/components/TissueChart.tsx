@@ -11,6 +11,8 @@ import {
   surfaceGF,
 } from '../model/buhlmann'
 import { niceTicks, useWidth } from './useWidth'
+import { PanelTitle } from './Collapsible'
+import { useCollapsed } from './useCollapsed'
 import { fmtMinSec } from '../format'
 
 interface Props {
@@ -45,6 +47,7 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
   const [mode, setMode] = useState<Mode>('gf')
   const [hover, setHover] = useState<number | null>(null)
   const [wrapRef, width] = useWidth<HTMLDivElement>()
+  const [collapsed, toggle] = useCollapsed()
 
   const pAmb = ambientPressure(depth, s)
   const pi = inspiredN2(depth, s)
@@ -84,7 +87,8 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <h3>Charge en azote des 16 compartiments à {fmtMinSec(t)}</h3>
+        <PanelTitle collapsed={collapsed} onToggle={toggle}>Charge en azote des 16 compartiments à {fmtMinSec(t)}</PanelTitle>
+        {!collapsed && (
         <div className="seg" role="tablist" aria-label="Mode d'affichage">
           {(
             [
@@ -98,8 +102,11 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
             </button>
           ))}
         </div>
+        )}
       </div>
 
+      {!collapsed && (
+        <>
       {mode !== 'table' && (
         <>
           <div className="legend">
@@ -240,6 +247,8 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
             compartiment directeur (le plus proche de sa M-value en surface).
           </p>
         </div>
+      )}
+        </>
       )}
     </div>
   )

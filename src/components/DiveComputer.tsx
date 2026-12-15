@@ -1,7 +1,18 @@
 import { type Settings, maxOperatingDepth } from '../model/buhlmann'
-import { type ComputerReadout, SURFACE_MODE_DELAY } from '../model/dive'
+import type { ComputerReadout } from '../model/dive'
 import type { DisplayMode, RecPreset } from '../model/modes'
 import { fmtDepth, fmtHourMin, fmtMinCeil, fmtMinSec, pct } from '../format'
+import { type AlarmKind, useAlarmSound } from './alarmSound'
+
+/** Texte des alarmes, lu par les lecteurs d'écran (l'écran les signale visuellement) */
+const ALARM_TEXT: Record<AlarmKind, string> = {
+  ceiling: 'Alarme : plafond ou palier non respecté, redescendre',
+  fast: 'Alarme : remontée trop rapide',
+  ppo2: 'Alarme : ppO₂ maximale dépassée',
+}
+
+/** Habillage de l'écran : couleur (fond noir) ou monochrome (cristaux liquides). */
+export type Skin = 'color' | 'mono'
 
 interface Props {
   r: ComputerReadout
@@ -14,26 +25,92 @@ interface Props {
   recPreset: RecPreset
   /** Ouvre les réglages de l'ordinateur */
   onSettings: () => void
+  skin: Skin
+  /** Bascule entre les habillages couleur et monochrome */
+  onToggleSkin: () => void
+  /** Lecture animée en cours : les alarmes sonores ne retentissent que pendant la lecture */
+  playing: boolean
+  /** Lecture / pause et retour au début (boutons du boîtier) */
+  onPlay: (p: boolean) => void
+  onRewind: () => void
+  /** Alarmes sonores activées */
+  sound: boolean
+  onToggleSound: () => void
 }
 
 function Cell({ label, value, cls = '' }: { label: string; value: string; cls?: string }) {
   return (
     <div className="lcd-cell">
       <div className="lcd-label">{label}</div>
-      <div className={`lcd-mid ${cls}`}>{value}</div>
+      <div className={`lcd-mid ${cls}`}>
+        <span>{value}</span>
+      </div>
     </div>
   )
 }
 
-/** Écran façon ordinateur de plongée (fond noir, segments lumineux). */
-export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSettings }: Props) {
+/** Écran façon ordinateur de plongée : couleur (fond noir) ou monochrome (cristaux liquides). */
+export function DiveComputer({
+  r,
+  s,
+  endTime,
+  clockStart,
+  mode,
+  recPreset,
+  onSettings,
+  skin,
+  onToggleSkin,
+  playing,
+  onPlay,
+  onRewind,
+  sound,
+  onToggleSound,
+}: Props) {
+  const mono = skin === 'mono'
+  const rootClass = `computer${mono ? ' skin-mono' : ''}${mode === 'tech' ? ' mode-tech' : ''}`
+  const skinLabel = mono ? 'Écran couleur' : 'Écran monochrome (cristaux liquides)'
+  const soundLabel = sound ? 'Couper les alarmes sonores' : 'Activer les alarmes sonores'
   const gear = (
+    <>
+    <button className="gear-btn" onClick={onToggleSound} aria-label={soundLabel} title={soundLabel} aria-pressed={sound}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" />
+        {sound ? (
+          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+        ) : (
+          <path d="m16 9 6 6M22 9l-6 6" />
+        )}
+      </svg>
+    </button>
+    <button className="gear-btn" onClick={onToggleSkin} aria-label={skinLabel} title={skinLabel} aria-pressed={mono}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+      </svg>
+    </button>
     <button className="gear-btn" onClick={onSettings} aria-label="Réglages de l'ordinateur" title="Réglages de l'ordinateur">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
         <circle cx="12" cy="12" r="3" />
       </svg>
     </button>
+    </>
+  )
+  // Boutons du boîtier, sous l'écran
+  const controls = (
+    <div className="computer-controls">
+      <button className="hw-btn" onClick={onRewind} aria-label="Revenir au début" title="Début">
+        ⏮
+      </button>
+      <button
+        className="hw-btn"
+        onClick={() => onPlay(!playing)}
+        aria-label={playing ? 'Pause' : 'Lecture'}
+        title={playing ? 'Pause' : 'Lecture'}
+      >
+        {playing ? '❚❚' : '▶'}
+      </button>
+    </div>
   )
   const { state } = r
   const ascending = state.verticalSpeed > 0.05
@@ -42,6 +119,18 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
   const fastAscent = r.phase === 'dive' && state.verticalSpeed > s.ascentRate + 0.05
   const ppO2Alarm = r.ppO2 > s.maxPpO2 + 1e-9
   const tech = mode === 'tech'
+  const inDive = !(r.sos && !tech) && r.phase !== 'pre' && r.phase !== 'surface'
+  /** Alarme prioritaire : plafond ou palier, puis vitesse, puis ppO₂ */
+  const alarm: AlarmKind | null = !inDive
+    ? null
+    : r.ceilingViolation
+      ? 'ceiling'
+      : fastAscent
+        ? 'fast'
+        : ppO2Alarm
+          ? 'ppo2'
+          : null
+  useAlarmSound(alarm, sound && playing)
   const mix = s.fO2 === 0.21 ? 'AIR' : `NX${pct(s.fO2)}`
   const mod = maxOperatingDepth(s)
 
@@ -56,7 +145,7 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
     mainLabel = 'EN SURFACE'
     mainValue = fmtMinSec(r.surfaceSince)
   } else if (r.nextStop && r.nextStop.kind === 'deco') {
-    mainLabel = r.nextStop.atStop ? 'PALIER EN COURS' : 'PALIER OBLIGATOIRE'
+    mainLabel = 'PALIER OBLIGATOIRE'
     mainValue = `${r.nextStop.depth}m`
     mainUnit = `${fmtMinCeil(r.nextStop.time)}'`
     unitBig = true
@@ -74,12 +163,22 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
     if (r.ndl < 5) mainClass = 'lcd-warn'
   }
 
+  if (r.ceilingViolation) {
+    // Alarme de plafond : le libellé invite à redescendre, la consigne clignote
+    mainLabel = '▼ REDESCENDRE ▼'
+    if (!r.nextStop || r.nextStop.kind !== 'deco') {
+      mainValue = `${Math.ceil(state.ceiling)}m`
+      mainUnit = ''
+    }
+    mainClass = 'lcd-warn lcd-main-alarm'
+  }
+
   const diveTime = r.surfaceSince !== null && endTime !== null ? endTime : state.t
 
   // Infraction : verrouillage en mode Loisir uniquement ; en mode Tech, le calcul continue.
   if (r.sos && !tech) {
     return (
-      <div className="computer" role="group" aria-label="Écran de l'ordinateur de plongée (mode SOS)">
+      <div className={rootClass} role="group" aria-label="Écran de l'ordinateur de plongée (mode SOS)">
         <div className="computer-bezel">
           <div className="computer-brand">
             <span>DÉCO·SIM</span>
@@ -100,13 +199,20 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
                 <div className="lcd-big">{fmtMinSec(diveTime)}</div>
               </div>
             </div>
-            <div className="lcd-sos" aria-live="assertive">SOS</div>
+            {/* SOS à la place des paliers, à la même taille */}
+            <div className="lcd-main">
+              <div className="lcd-label">&nbsp;</div>
+              <div className="lcd-huge lcd-sos" aria-live="assertive">
+                SOS
+              </div>
+            </div>
             <div className="lcd-status">
               <span className="lcd-sos-msg">ORDINATEUR VERROUILLÉ</span>
               <br />
               CALCUL DE DÉCOMPRESSION DÉSACTIVÉ
             </div>
           </div>
+          {controls}
         </div>
       </div>
     )
@@ -116,7 +222,7 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
     const clock = new Date(clockStart.getTime() + state.t * 60000)
     const after = r.phase === 'surface'
     return (
-      <div className="computer" role="group" aria-label="Écran de l'ordinateur de plongée (mode surface)">
+      <div className={rootClass} role="group" aria-label="Écran de l'ordinateur de plongée (mode surface)">
         <div className="computer-bezel">
           <div className="computer-brand">
             <span>DÉCO·SIM</span>
@@ -146,25 +252,23 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
                 ✈ {after && r.noFlyRemaining > 0 ? fmtHourMin(Math.ceil(r.noFlyRemaining)) : '--:--'}
               </div>
             </div>
-            <div className="lcd-status" aria-live="polite">
+            <div className="lcd-infraction">
               {after && r.sos && (
                 <>
-                  <span className="lcd-sos-msg">
-                    ⚠ INFRACTION : {r.sosReason === 'fast-ascent' ? 'REMONTÉE RAPIDE' : 'PALIER NON RESPECTÉ'}
-                  </span>
-                  <br />
+                  <span className="lcd-sos-msg">⚠ INFRACTION</span>{' '}
+                  {r.sosReason === 'fast-ascent' ? 'REMONTÉE RAPIDE' : 'PALIER NON RESPECTÉ'}
                 </>
               )}
-              {after ? 'PLONGÉE TERMINÉE · DÉSATURATION EN COURS' : "PRÊT À PLONGER · TISSUS À L'ÉQUILIBRE"}
             </div>
           </div>
+          {controls}
         </div>
       </div>
     )
   }
 
   return (
-    <div className="computer" role="group" aria-label="Écran de l'ordinateur de plongée">
+    <div className={rootClass} role="group" aria-label="Écran de l'ordinateur de plongée">
       <div className="computer-bezel">
         <div className="computer-brand">
           <span>DÉCO·SIM</span>
@@ -173,17 +277,20 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
           </span>
           {gear}
         </div>
-        <div className="lcd">
-          <div className="lcd-row lcd-top">
+        <div className={`lcd ${alarm ? `lcd-alarming lcd-alarming-${alarm}` : ''}`}>
+          <div className="lcd-row lcd-top lcd-top-3">
             <div className="lcd-cell">
               <div className="lcd-label">PROF.</div>
-              <div className="lcd-big">
+              <div className={`lcd-big ${alarm === 'ppo2' ? 'lcd-alarm' : ''}`}>
                 {fmtDepth(state.depth)}
                 <span className="lcd-unit">m</span>
               </div>
             </div>
-            <div className="lcd-arrow" aria-label={ascending ? 'Remontée' : descending ? 'Descente' : 'Stable'}>
-              {ascending ? '▲' : descending ? '▼' : '•'}
+            <div
+              className={`lcd-arrow ${fastAscent ? 'lcd-arrow-alarm' : ''}`}
+              aria-label={ascending ? 'Remontée' : descending ? 'Descente' : 'Stable'}
+            >
+              <span className={fastAscent ? 'lcd-alarm' : ''}>{ascending ? '▲' : descending ? '▼' : '\u00a0'}</span>
               <div className={`lcd-small ${fastAscent ? 'lcd-alarm' : ''}`}>{speed > 0.05 ? `${speed.toFixed(speed < 10 ? 1 : 0)} m/min` : ''}</div>
             </div>
             <div className="lcd-cell lcd-right">
@@ -194,7 +301,7 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
 
           <div className={`lcd-main ${mainClass}`}>
             <div className="lcd-label">{mainLabel}</div>
-            <div className="lcd-huge">
+            <div className={`lcd-huge ${alarm === 'ceiling' ? 'lcd-alarm' : ''}`}>
               {mainValue}
               {mainUnit && <span className={`lcd-huge-unit ${unitBig ? 'lcd-huge-unit-big' : ''}`}>{mainUnit}</span>}
             </div>
@@ -206,7 +313,7 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
               <Cell
                 label="PLAFOND"
                 value={state.ceiling > 0 ? `${state.ceiling.toFixed(1)}m` : '--'}
-                cls={r.ceilingViolation ? 'lcd-alarm' : ''}
+                cls={r.ceilingViolation ? 'lcd-alarm lcd-inv' : ''}
               />
             )}
             <Cell label="PROF. MAX" value={`${r.maxDepth.toFixed(1)}m`} />
@@ -220,32 +327,15 @@ export function DiveComputer({ r, s, endTime, clockStart, mode, recPreset, onSet
             {tech && <Cell label="GF99" value={`${Math.max(0, Math.round(r.gf99))}%`} />}
             {tech && <Cell label="ppO₂" value={r.ppO2.toFixed(2)} cls={ppO2Alarm ? 'lcd-alarm' : ''} />}
             {tech && <Cell label="MOD" value={`${Math.floor(mod)}m`} cls={state.depth > mod + 1e-6 ? 'lcd-alarm' : ''} />}
-            <Cell label="MÉLANGE" value={mix} />
+            <Cell label="MÉLANGE" value={mix} cls={!tech && ppO2Alarm ? 'lcd-alarm' : ''} />
             <Cell label={tech ? 'GF' : 'PRUDENCE'} value={tech ? `${pct(s.gfLow)}/${pct(s.gfHigh)}` : recPreset} />
           </div>
 
-          <div className="lcd-status" aria-live="polite">
-            {r.ceilingViolation && (
-              <span className="lcd-alarm">
-                {r.unfinishedStop !== null
-                  ? `⚠ PALIER ${r.unfinishedStop} m NON TERMINÉ — REDESCENDRE`
-                  : '⚠ PLAFOND DÉPASSÉ — REDESCENDRE'}
-              </span>
-            )}
-            {!r.ceilingViolation && fastAscent && <span className="lcd-alarm">⚠ REMONTÉE TROP RAPIDE · MAX {s.ascentRate} m/min</span>}
-            {!r.ceilingViolation && !fastAscent && ppO2Alarm && <span className="lcd-alarm">⚠ ppO₂ &gt; {s.maxPpO2.toFixed(1).replace('.', ',')} · MOD {Math.floor(mod)} m</span>}
-            {!r.ceilingViolation && !fastAscent && !ppO2Alarm && r.phase === 'dive' && r.deco && (
-              <span className="lcd-warn-text">MODE DÉCO · PALIERS OBLIGATOIRES</span>
-            )}
-            {r.surfaceSince !== null && (
-              <span>SORTIE DE L'EAU · MODE SURFACE DANS {fmtMinSec(Math.max(0, SURFACE_MODE_DELAY - r.surfaceSince))}</span>
-            )}
-            {r.surfaceSince === null && !r.ceilingViolation && !fastAscent && !ppO2Alarm && r.phase === 'dive' && !r.deco && (
-              <span>{r.ndl < 5 ? 'NDL < 5 MIN' : 'SANS PALIER'}</span>
-            )}
-
+          <div className="sr-only" aria-live="assertive">
+            {alarm ? ALARM_TEXT[alarm] : ''}
           </div>
         </div>
+        {controls}
       </div>
     </div>
   )

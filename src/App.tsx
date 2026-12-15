@@ -150,6 +150,7 @@ export default function App() {
           <section className="panel">
             <h2>Profil de plongée</h2>
             <ProfileEditor profile={profile} onChange={setProfile} mod={maxOperatingDepth(eff)} maxAscentRate={eff.ascentRate} />
+            <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
           </section>
         </div>
         <div className="col-charts">
@@ -170,7 +171,6 @@ export default function App() {
           <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={eff} leading={r.leading} tech={tech} t={tc} />
           <TissueTimeChart dive={dive} t={tc} s={eff} onSeek={setT} />
           <DesaturationChart dive={dive} t={tc} s={eff} leading={r.leading} onSeek={setT} />
-          <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
         </div>
       </main>
       <UserGuide open={guideOpen} onClose={() => setGuideOpen(false)} />

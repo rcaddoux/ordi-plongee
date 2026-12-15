@@ -170,7 +170,8 @@ export function UserGuide({ open, onClose }: Props) {
               <b>Tension d'azote et M-Values pendant la phase de désaturation</b> : voir la section suivante.
             </li>
             <li>
-              <b>Protocole de remontée</b> : les paliers calculés à la fin du profil saisi, dans l'ordre, avec la DTR.
+              <b>Protocole de remontée</b>, en bas du pavé « Profil de plongée » (cliquez sur son titre pour le masquer ou
+              l'afficher) : les paliers calculés à la fin du profil saisi, dans l'ordre, avec la DTR.
               En mode Tech, il indique aussi le GF qui permet de quitter chaque palier.
             </li>
           </ul>

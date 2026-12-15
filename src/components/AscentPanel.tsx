@@ -9,13 +9,13 @@ interface Props {
   tech: boolean
 }
 
-/** Pavé « Protocole de remontée » : ensemble des paliers calculés à la fin du profil saisi. */
+/** Section masquable « Protocole de remontée » (en fin de pavé « Profil de plongée ») : paliers calculés à la fin du profil saisi. */
 export function AscentPanel({ r, dive, s, tech }: Props) {
   // Verrouillage SOS : mode Loisir uniquement
   const locked = r.sos && !tech
   return (
-    <section className="panel">
-      <h2>Protocole de remontée</h2>
+    <details className="ascent-details" open>
+      <summary>Protocole de remontée</summary>
       {locked && <p className="muted">Ordinateur verrouillé (SOS) : aucun protocole de décompression n’est proposé.</p>}
       {r.sos && tech && (
         <p className="callout danger">
@@ -74,6 +74,6 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
           </p>
         </div>
       )}
-    </section>
+    </details>
   )
 }

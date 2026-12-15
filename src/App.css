@@ -355,3 +355,8 @@ input[type='text'] {
 .guide-table { border-collapse: collapse; font-size: 0.85rem; color: #d3d3d3; margin: 4px 0 8px; }
 .guide-table th, .guide-table td { border: 1px solid var(--border); padding: 3px 10px; text-align: left; }
 .guide-table th { background: var(--surface-2); font-weight: 500; }
+
+/* ---------- Protocole de remontée (dans le pavé Profil de plongée) ---------- */
+.ascent-details { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 10px; }
+.ascent-details > summary { cursor: pointer; font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; }
+.ascent-details:not([open]) > summary { margin-bottom: 0; }

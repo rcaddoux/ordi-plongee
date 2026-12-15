@@ -27,7 +27,7 @@ npx vitest run   # tests du moteur de calcul
 - Après le dernier segment saisi, si le plongeur n'est pas en surface, l'ordinateur calcule la remontée et les paliers.
 - Scénarios : un profil peut être mémorisé sous un titre (bouton « Mémoriser ») et rechargé depuis le menu déroulant.
 - Lecture animée ou curseur temporel : l'écran affiche la profondeur, la durée, le NDL, le palier en cours, la DTR, le plafond, le GF de surface, le GF99 et la ppO₂.
-- Pavé « Protocole de remontée » (sous les graphiques) : ensemble des paliers calculés à la fin du profil saisi, avec la DTR.
+- Section masquable « Protocole de remontée » (en bas du pavé « Profil de plongée ») : ensemble des paliers calculés à la fin du profil saisi, avec la DTR.
 - Réglages de l’ordinateur dans une fenêtre modale, ouverte par l’engrenage en haut à droite de l’ordinateur.
 - Graphique de la charge en azote des 16 compartiments (pression en bar, % de la M-value en surface, ou tableau).
 - Graphique de la charge en azote des 16 compartiments au cours du temps, avec la ppN₂ inspirée.

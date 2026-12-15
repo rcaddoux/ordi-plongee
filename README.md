@@ -1,0 +1,51 @@
+# Simulateur d'ordinateur de plongée (outil pédagogique)
+
+Application React + TypeScript (Vite) pour apprendre à lire un ordinateur de plongée.
+Fonctionne dans un navigateur desktop ou mobile.
+
+## Lancer
+
+```bash
+npm install
+npm run dev      # développement : http://localhost:5173
+npm run build    # version statique dans dist/
+npx vitest run   # tests du moteur de calcul
+```
+
+## Fonctionnalités
+
+- Deux modes d'affichage :
+  - **Loisir** : l'ordinateur n'affiche que l'essentiel (profondeur, durée, NDL ou palier, DTR, profondeur max, ppO₂, MOD, mélange, niveau de prudence). Les GF sont remplacés par trois pré-réglages : P0 = 90/90, P1 = 85/85, P2 = 80/80.
+  - **Tech** : tous les détails (plafond, GF de surface, GF99, GF bas/haut réglables, 85/85 par défaut ; des GF symétriques sont conseillés à l'air et au nitrox).
+- Un palier commencé doit être fait jusqu'au bout : l'ordinateur n'annonce le palier suivant qu'à la fin du décompte. Un palier quitté trop tôt reste exigé (alarme « PALIER … NON TERMINÉ ») et le temps passé au-dessus compte comme une infraction. En mode Loisir, il reste affiché à la place du suivant jusqu'à ce qu'il soit terminé, même si les tissus le permettraient. En mode Tech, il est abandonné dès que les tissus ne l'imposent plus.
+- Infractions : le plongeur passe plus de 3 min (cumulées) au-dessus du plafond ou d'un palier non terminé, ou remonte à plus de 20 m/min sur au moins 15 m entre 20 m et la surface. En mode Loisir, l'ordinateur se verrouille en mode SOS et n'affiche plus que la profondeur et la durée. En mode Tech, il continue à calculer la désaturation et affiche un avertissement « INFRACTION » en mode surface. Dans les deux cas, l'interdiction de vol passe à 24 h.
+- Mode surface (avant la plongée, et 2 min après la sortie de l'eau) : heure simulée, intervalle de surface, interdiction de vol (« no fly ») de 12 h après une plongée sans palier et de 24 h après une plongée avec paliers (recommandations DAN).
+- Mode d'emploi du simulateur et règles de fonctionnement de l'ordinateur dans une fenêtre modale (lien « Mode d'emploi » à côté du titre).
+- ppO₂ maximale réglable (1,2 à 1,6 bar), avec la MOD du mélange et une alerte si le profil la dépasse.
+
+- Profil défini segment par segment (profondeur finale + durée) : descentes, paliers et remontées, avec la vitesse de chaque segment calculée et une alerte si une remontée dépasse la vitesse maximale.
+- Après le dernier segment saisi, si le plongeur n'est pas en surface, l'ordinateur calcule la remontée et les paliers.
+- Scénarios : un profil peut être mémorisé sous un titre (bouton « Mémoriser ») et rechargé depuis le menu déroulant.
+- Lecture animée ou curseur temporel : l'écran affiche la profondeur, la durée, le NDL, le palier en cours, la DTR, le plafond, le GF de surface, le GF99 et la ppO₂.
+- Pavé « Protocole de remontée » (sous les graphiques) : ensemble des paliers calculés à la fin du profil saisi, avec la DTR.
+- Réglages de l’ordinateur dans une fenêtre modale, ouverte par l’engrenage en haut à droite de l’ordinateur.
+- Graphique de la charge en azote des 16 compartiments (pression en bar, % de la M-value en surface, ou tableau).
+- Graphique de la charge en azote des 16 compartiments au cours du temps, avec la ppN₂ inspirée.
+- Graphique de la tension d'azote en fonction de la profondeur pendant la remontée finale, avec la droite des M-values de chaque compartiment et la pression ambiante ; compartiments filtrables.
+- Réglages : GF bas/haut, air/nitrox, eau douce/mer, altitude, vitesse de remontée maximale, dernier palier à 3 ou 6 m, palier de sécurité (3 min à 3 m, aussi ajouté aux plongées avec paliers).
+- Ajouter `#t=34&mode=tech` à l'URL pour ouvrir la simulation à 34 min en mode Tech.
+
+## Modèle
+
+| Fichier | Contenu |
+|---|---|
+| `src/model/zhl16c.ts` | Périodes et coefficients a/b de Bühlmann ZH-L16C (compartiment 1b = 5 min) |
+| `src/model/buhlmann.ts` | Équation de Schreiner, M-values, facteurs de gradient, plafond, NDL, calcul des paliers |
+| `src/model/dive.ts` | Construction du profil, état exact à l'instant t, valeurs affichées par l'ordinateur |
+
+- Pression de vapeur d'eau alvéolaire : 0,0627 bar.
+- Tissus initialement saturés à l'air en surface.
+- NDL : temps avant que la remontée directe dépasse la M-value réduite par le GF haut (solution analytique).
+- Paliers tous les 3 m, par minutes entières. Le premier palier est déterminé avec le GF bas. Le GF est ensuite interpolé linéairement jusqu'au GF haut en surface.
+
+⚠️ Outil pédagogique : ne pas l'utiliser pour planifier une plongée réelle.

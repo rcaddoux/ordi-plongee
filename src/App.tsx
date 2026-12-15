@@ -1,0 +1,189 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { DEFAULT_SETTINGS, type Settings, maxOperatingDepth } from './model/buhlmann'
+import { type DisplayMode, REC_PRESETS, type RecPreset } from './model/modes'
+import { type ProfileSegment, buildDive, readout } from './model/dive'
+import { DiveComputer } from './components/DiveComputer'
+import { ProfileChart } from './components/ProfileChart'
+import { TissueChart } from './components/TissueChart'
+import { TissueTimeChart } from './components/TissueTimeChart'
+import { DesaturationChart } from './components/DesaturationChart'
+import { DEFAULT_PROFILE, ProfileEditor } from './components/ProfileEditor'
+import { AscentPanel } from './components/AscentPanel'
+import { SettingsDialog } from './components/SettingsDialog'
+import { TimeControls } from './components/TimeControls'
+import { UserGuide } from './components/UserGuide'
+import './App.css'
+
+interface Saved {
+  profile: ProfileSegment[]
+  settings: Settings
+  mode: DisplayMode
+  recPreset: RecPreset
+}
+
+const STORAGE_KEY = 'ordi-plongee:v2'
+
+function load(): Saved {
+  const fallback: Saved = {
+    profile: DEFAULT_PROFILE,
+    settings: DEFAULT_SETTINGS,
+    mode: 'loisir',
+    recPreset: 'P1',
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return fallback
+    const v = JSON.parse(raw) as Partial<Saved>
+    return {
+      profile:
+        Array.isArray(v.profile) && v.profile.length
+          ? v.profile.filter((sg) => Number.isFinite(sg?.depth) && Number.isFinite(sg?.duration))
+          : fallback.profile,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        ...v.settings,
+        safetyStopDepth: DEFAULT_SETTINGS.safetyStopDepth,
+        safetyStopTime: DEFAULT_SETTINGS.safetyStopTime,
+      },
+      mode: v.mode === 'tech' ? 'tech' : 'loisir',
+      recPreset: v.recPreset && v.recPreset in REC_PRESETS ? v.recPreset : 'P1',
+    }
+  } catch {
+    return fallback
+  }
+}
+
+export default function App() {
+  const initial = useMemo(load, [])
+  const [profile, setProfile] = useState<ProfileSegment[]>(initial.profile)
+  const [settings, setSettings] = useState<Settings>(initial.settings)
+  const [mode, setMode] = useState<DisplayMode>(() => {
+    const m = /mode=(loisir|tech)/.exec(window.location.hash)
+    return m ? (m[1] as DisplayMode) : initial.mode
+  })
+  const [recPreset, setRecPreset] = useState<RecPreset>(initial.recPreset)
+  const tech = mode === 'tech'
+  // En mode Loisir, les GF viennent du pré-réglage P0/P1/P2 ; les réglages Tech sont conservés à part.
+  const eff = useMemo<Settings>(
+    () => (tech ? settings : { ...settings, gfLow: REC_PRESETS[recPreset].gfLow, gfHigh: REC_PRESETS[recPreset].gfHigh }),
+    [tech, settings, recPreset],
+  )
+  const [t, setT] = useState(() => {
+    const m = /t=([\d.]+)/.exec(window.location.hash)
+    return m ? Number(m[1]) : 0
+  })
+  const [playing, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState(30)
+  const [guideOpen, setGuideOpen] = useState(false)
+  // Horloge simulée : la mise à l'eau a lieu à l'heure d'ouverture de la page
+  const [clockStart] = useState(() => {
+    const d = new Date()
+    d.setSeconds(0, 0)
+    return d
+  })
+  const [settingsOpen, setSettingsOpen] = useState(false)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile, settings, mode, recPreset }))
+    } catch {
+      // stockage indisponible (navigation privée, iframe) : on continue sans sauvegarde
+    }
+  }, [profile, settings, mode, recPreset])
+
+  // Après le dernier segment saisi, l'ordinateur gère la remontée et les paliers.
+  // Mode Loisir : un palier quitté trop tôt reste exigé tant qu'il n'est pas terminé.
+  const dive = useMemo(() => buildDive(profile, eff, 'computer', { keepUnfinishedStop: !tech }), [profile, eff, tech])
+  const tc = Math.min(t, dive.totalTime)
+  const r = useMemo(() => readout(dive, tc, eff), [dive, tc, eff])
+
+  // Lecture animée : `speed` minutes de plongée par minute réelle
+  const last = useRef<number | null>(null)
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    const tick = (now: number) => {
+      const prev = last.current ?? now
+      last.current = now
+      setT((cur) => {
+        const next = cur + ((now - prev) / 60000) * speed
+        if (next >= dive.totalTime) {
+          setPlaying(false)
+          return dive.totalTime
+        }
+        return next
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      last.current = null
+    }
+  }, [playing, speed, dive.totalTime])
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <div className="title-row">
+          <h1>Simulateur d'ordinateur de plongée</h1>
+          <button className="guide-link" onClick={() => setGuideOpen(true)}>
+            Mode d'emploi
+          </button>
+        </div>
+        <p className="disclaimer-top" role="note">
+          ⚠ Outil pédagogique uniquement. Il ne doit pas servir à planifier une plongée réelle.
+        </p>
+      </header>
+
+      <main className="layout">
+        <div className="col-computer">
+          <DiveComputer
+            r={r}
+            s={eff}
+            endTime={dive.endTime}
+            clockStart={clockStart}
+            mode={mode}
+            recPreset={recPreset}
+            onSettings={() => setSettingsOpen(true)}
+          />
+          <section className="panel">
+            <h2>Profil de plongée</h2>
+            <ProfileEditor profile={profile} onChange={setProfile} mod={maxOperatingDepth(eff)} maxAscentRate={eff.ascentRate} />
+          </section>
+        </div>
+        <div className="col-charts">
+          <ProfileChart dive={dive} t={tc} onSeek={setT} tech={tech}>
+            <TimeControls
+              t={tc}
+              total={dive.totalTime}
+              playing={playing}
+              speed={speed}
+              onSeek={setT}
+              onPlay={(p) => {
+                if (p && tc >= dive.totalTime) setT(0)
+                setPlaying(p)
+              }}
+              onSpeed={setSpeed}
+            />
+          </ProfileChart>
+          <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={eff} leading={r.leading} tech={tech} t={tc} />
+          <TissueTimeChart dive={dive} t={tc} s={eff} onSeek={setT} />
+          <DesaturationChart dive={dive} t={tc} s={eff} leading={r.leading} onSeek={setT} />
+          <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
+        </div>
+      </main>
+      <UserGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        s={settings}
+        onChange={setSettings}
+        mode={mode}
+        onMode={setMode}
+        recPreset={recPreset}
+        onRecPreset={setRecPreset}
+      />
+    </div>
+  )
+}

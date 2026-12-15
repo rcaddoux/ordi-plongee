@@ -1,0 +1,38 @@
+import { useEffect, useRef, type ComponentProps } from 'react'
+import { SettingsPanel } from './SettingsPanel'
+
+interface Props extends ComponentProps<typeof SettingsPanel> {
+  open: boolean
+  onClose: () => void
+}
+
+/** Fenêtre modale « Réglages de l'ordinateur », ouverte depuis l'engrenage de l'ordinateur. */
+export function SettingsDialog({ open, onClose, ...panel }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      className="modal modal-settings"
+      aria-labelledby="settings-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose() // clic sur le fond
+      }}
+    >
+      <div className="modal-head">
+        <h2 id="settings-title">Réglages de l'ordinateur</h2>
+        <button className="icon-btn" onClick={onClose} aria-label="Fermer">
+          ✕
+        </button>
+      </div>
+      {open && <SettingsPanel {...panel} />}
+    </dialog>
+  )
+}

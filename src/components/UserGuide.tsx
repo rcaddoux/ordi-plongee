@@ -1,0 +1,468 @@
+import { useEffect, useRef } from 'react'
+
+interface Props {
+  open: boolean
+  onClose: () => void
+}
+
+/** Fenêtre modale « Mode d'emploi » : utilisation du simulateur et règles de fonctionnement de l'ordinateur. */
+export function UserGuide({ open, onClose }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      className="modal"
+      aria-labelledby="guide-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose() // clic sur le fond
+      }}
+    >
+      <section className="guide">
+        <div className="modal-head">
+          <h2 id="guide-title">Mode d'emploi</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Fermer">
+            ✕
+          </button>
+        </div>
+        <p className="guide-intro">
+          Le simulateur reproduit l'écran d'un ordinateur de plongée au fil d'une plongée que vous décrivez. Saisissez
+          un profil, puis faites défiler le temps : l'ordinateur, les graphiques et le protocole de remontée se mettent
+          à jour à chaque instant.
+        </p>
+
+        <h3 className="guide-part">Utiliser le simulateur</h3>
+
+        <details open>
+          <summary>1. Décrire la plongée (profil)</summary>
+          <p>
+            Le profil se saisit segment par segment dans le pavé <b>Profil de plongée</b>. On part toujours de la
+            surface (ligne 0, non modifiable). Chaque segment indique :
+          </p>
+          <ul>
+            <li>
+              <b>Prof. finale</b> : la profondeur atteinte à la fin du segment (0 à 100 m) ;
+            </li>
+            <li>
+              <b>Durée</b> : le temps mis pour l'atteindre (en minutes, décimales acceptées).
+            </li>
+          </ul>
+          <p>
+            Selon la profondeur du segment précédent, le segment est une descente (↓), un séjour à profondeur constante
+            (= 0) ou une remontée (↑). La colonne <b>Vitesse</b> est calculée automatiquement. Elle passe en rouge
+            avec ⚠ si une remontée dépasse la vitesse maximale réglée.
+          </p>
+          <p>
+            Exemple : « 40 m en 2 min » puis « 40 m en 23 min » décrivent une descente à 20 m/min suivie de 23 min au
+            fond à 40 m.
+          </p>
+          <p>
+            <b>Inutile de saisir la remontée</b> : si le dernier segment ne se termine pas en surface, l'ordinateur
+            calcule lui-même la remontée, les paliers obligatoires et le palier de sécurité. Vous pouvez aussi saisir
+            votre propre remontée pour voir comment l'ordinateur réagit (remontée trop rapide, palier écourté…).
+          </p>
+          <p>
+            Le bouton <b>+ Ajouter un segment</b> crée un nouveau segment à la dernière profondeur saisie ; ✕ supprime
+            un segment. Le profil est conservé dans le navigateur d'une visite à l'autre.
+          </p>
+        </details>
+
+        <details>
+          <summary>2. Mémoriser et recharger des scénarios</summary>
+          <p>
+            <b>Mémoriser</b> enregistre le profil courant sous un titre (par exemple « Épave 30 m avec paliers »). Si
+            ce titre existe déjà, le scénario est remplacé. Le menu déroulant <b>Scénarios mémorisés</b> recharge un
+            profil, et 🗑 supprime le scénario sélectionné. Seul le profil est mémorisé : les réglages de l'ordinateur
+            restent ceux en cours.
+          </p>
+        </details>
+
+        <details>
+          <summary>3. Faire défiler la plongée</summary>
+          <ul>
+            <li>
+              <b>▶ / ❚❚</b> : lecture animée ou pause. La vitesse (×1 à ×120) indique combien de minutes de plongée
+              s'écoulent par minute réelle.
+            </li>
+            <li>
+              <b>⏮</b> revient au début, <b>−1'</b> et <b>+1'</b> reculent ou avancent d'une minute.
+            </li>
+            <li>Le curseur permet de se placer à n'importe quel instant.</li>
+            <li>
+              Un clic dans le graphique « Visualisation de la plongée », dans celui des compartiments au cours du temps
+              ou sur une courbe du graphique « Tension d'azote et M-Values » place aussi le curseur à cet instant.
+            </li>
+          </ul>
+          <p>
+            La simulation continue 15 minutes après l'arrivée en surface, pour montrer le passage en mode surface.
+          </p>
+          <p>
+            Astuce : ajouter <code>#t=34&amp;mode=tech</code> à l'adresse de la page ouvre la simulation à 34 min en
+            mode Tech.
+          </p>
+        </details>
+
+        <details>
+          <summary>4. Régler l'ordinateur</summary>
+          <p>
+            L'engrenage ⚙ en haut à droite de l'ordinateur ouvre les réglages :
+          </p>
+          <ul>
+            <li>
+              <b>Mode</b> : <b>Loisir</b> (informations essentielles) ou <b>Tech</b> (tous les détails du calcul).
+            </li>
+            <li>
+              <b>Niveau de prudence</b> (Loisir) : P0 Standard (GF 90/90), P1 Prudent (85/85, par défaut), P2 Très
+              prudent (80/80).
+            </li>
+            <li>
+              <b>Facteurs de gradient</b> (Tech) : GF bas et GF haut, de 10 à 100 %. Des GF symétriques sont conseillés
+              à l'air et au nitrox.
+            </li>
+            <li>
+              <b>Mélange</b> : air ou nitrox 28 à 40 %, et <b>ppO₂ max</b> (1,2 à 1,6 bar), qui fixe la MOD.
+            </li>
+            <li>
+              <b>Eau</b> (mer ou douce) et <b>altitude</b> (niveau de la mer à 2 000 m).
+            </li>
+            <li>
+              <b>Dernier palier</b> à 3 ou 6 m, <b>vitesse de remontée maximale</b> (3 à 18 m/min, 10 par défaut).
+            </li>
+            <li>
+              <b>Palier de sécurité</b> : 3 min à 3 m, activé par défaut.
+            </li>
+          </ul>
+          <p>
+            <b>Réinitialiser les réglages</b> revient aux valeurs par défaut. Changer un réglage recalcule
+            immédiatement toute la plongée.
+          </p>
+        </details>
+
+        <details>
+          <summary>5. Lire les graphiques et le protocole</summary>
+          <ul>
+            <li>
+              <b>Visualisation de la plongée</b> : la profondeur au cours du temps et le plafond de décompression en
+              orange (profondeur à ne pas dépasser en remontant). Les paliers calculés y sont annotés, la période en
+              surface est colorée, et une ligne rouge marque l'instant d'une infraction (« SOS » en Loisir,
+              « INFRACTION » en Tech).
+            </li>
+            <li>
+              <b>Charge en azote des 16 compartiments à …</b> : l'état des compartiments à l'instant choisi, dont le
+              temps est rappelé dans le titre. Trois affichages : <b>% M-value surface</b> (par défaut), pression en
+              bar, ou tableau. En bleu, les compartiments qui absorbent de l'azote ; en vert, ceux qui en éliminent.
+              Un « ! » signale un compartiment au-delà de sa limite en surface ; le numéro du compartiment directeur
+              est souligné.
+            </li>
+            <li>
+              <b>Charge en azote des 16 compartiments au cours du temps</b> : l'évolution de chaque compartiment, du
+              plus rapide (clair) au plus lent (foncé), avec la ppN₂ inspirée en tirets. Les compartiments rapides
+              suivent vite la profondeur, les lents à peine.
+            </li>
+            <li>
+              <b>Tension d'azote et M-Values pendant la phase de désaturation</b> : voir la section suivante.
+            </li>
+            <li>
+              <b>Protocole de remontée</b> : les paliers calculés à la fin du profil saisi, dans l'ordre, avec la DTR.
+              En mode Tech, il indique aussi le GF qui permet de quitter chaque palier.
+            </li>
+          </ul>
+        </details>
+
+        <details>
+          <summary>6. Le graphique « Tension d'azote et M-Values »</summary>
+          <p>
+            Ce graphique montre comment les compartiments se désaturent pendant la <b>remontée finale</b> : du dernier
+            moment au fond jusqu'à l'arrivée en surface. La profondeur est en abscisse, la surface à gauche, donc la
+            remontée se lit de droite à gauche. La tension d'azote du compartiment est en ordonnée.
+          </p>
+          <ul>
+            <li>
+              <b>Trajectoire</b> (trait plein) : la tension du compartiment au fil de la remontée. La partie déjà
+              parcourue à l'instant choisi est en trait plein, la suite est estompée, et un point marque la position
+              actuelle. Les paliers apparaissent comme des segments verticaux : la profondeur ne change pas, la tension
+              baisse.
+            </li>
+            <li>
+              <b>M-value</b> (tirets) : la tension maximale tolérée par le modèle de Bühlmann.
+            </li>
+            <li>
+              <b>M-value réduite par les GF</b> (tirets-points) : la limite réellement appliquée par l'ordinateur (voir
+              « Facteurs de gradient » plus bas). Avec des GF différents, une ligne verticale marque le premier palier,
+              où s'applique le GF bas.
+            </li>
+            <li>
+              <b>Pression ambiante</b> (pointillés blancs) : au-dessus, le compartiment est sursaturé.
+            </li>
+            <li>
+              <b>ppN₂ inspirée</b> (tirets gris) : au-dessus, le compartiment élimine de l'azote ; en dessous, il en
+              absorbe.
+            </li>
+            <li>
+              <b>Zone verte</b> : de la pression ambiante (GF 0 %) à la M-value (GF 100 %), c'est la sursaturation que
+              le modèle tolère. La M-value réduite se trouve à GF % de la hauteur de cette zone.
+            </li>
+          </ul>
+          <p>
+            <b>Filtrer les compartiments</b> : par défaut, le filtre <b>Directeur</b> n'affiche que le compartiment
+            directeur et suit automatiquement ses changements au fil de la plongée. <b>Tous</b>, <b>Aucun</b> ou les
+            boutons numérotés permettent de choisir soi-même ; un nouveau clic sur « Directeur » rétablit le suivi
+            automatique. Le survol d'une courbe affiche la tension, la M-value, la M-value réduite, la pression
+            ambiante, la ppN₂ inspirée et le GF99 à cet instant.
+          </p>
+        </details>
+
+        <h3 className="guide-part">Règles de fonctionnement de l'ordinateur</h3>
+
+        <details>
+          <summary>Ce qu'affiche l'écran en plongée</summary>
+          <ul>
+            <li>
+              <b>PROF.</b> et <b>DURÉE</b> : profondeur actuelle et temps écoulé depuis l'immersion. La flèche indique
+              la descente (▼) ou la remontée (▲), avec la vitesse.
+            </li>
+            <li>
+              <b>SANS PALIER (NDL)</b> : minutes restantes à cette profondeur avant que des paliers deviennent
+              obligatoires. Au-delà de 99 min, l'écran affiche « 99+ ». Le chiffre passe en alerte sous 5 min.
+            </li>
+            <li>
+              <b>PALIER OBLIGATOIRE</b> : profondeur et durée du prochain palier dès que la remontée directe n'est plus
+              permise. L'écran indique <b>PALIER EN COURS</b> une fois le palier atteint.
+            </li>
+            <li>
+              <b>PALIER SÉCURITÉ</b> : compte à rebours du palier de sécurité, pendant la remontée calculée par
+              l'ordinateur. Quand vous saisissez vous-même la remontée, l'ordinateur n'affiche que les paliers
+              obligatoires.
+            </li>
+            <li>
+              <b>DTR</b> : durée totale de remontée jusqu'à la surface, paliers compris.
+            </li>
+            <li>
+              <b>PROF. MAX</b>, <b>MÉLANGE</b> et <b>PRUDENCE</b> (P0, P1 ou P2) en mode Loisir.
+            </li>
+            <li>
+              En mode Tech, en plus : <b>PLAFOND</b>, <b>GF SURF.</b> (sursaturation si l'on sortait maintenant),{' '}
+              <b>GF99</b> (sursaturation à la profondeur actuelle), <b>ppO₂</b> et <b>MOD</b>, ainsi que les GF
+              utilisés.
+            </li>
+          </ul>
+        </details>
+
+        <details>
+          <summary>Calcul de la remontée et des paliers</summary>
+          <ul>
+            <li>
+              À chaque instant, l'ordinateur se demande : « que se passerait-il si le plongeur remontait maintenant ? ».
+              Il en déduit le NDL, les paliers et la DTR.
+            </li>
+            <li>Les paliers sont placés tous les 3 m et durent un nombre entier de minutes.</li>
+            <li>
+              Le premier palier est fixé par le <b>GF bas</b> et dure au moins 1 minute. Le GF autorisé augmente ensuite linéairement jusqu'au{' '}
+              <b>GF haut</b> en surface.
+            </li>
+            <li>
+              <b>Un palier commencé doit être fait jusqu'au bout.</b> Dès que le plongeur arrive à un palier,
+              l'ordinateur affiche « PALIER EN COURS » et décompte sa durée. Il n'annonce le palier suivant qu'une fois
+              ce décompte terminé, même si les tissus permettraient de remonter plus tôt. Le temps ne s'écoule que si
+              le plongeur reste à la profondeur du palier ou plus bas. S'il redescend de plus de 3 m sous le palier,
+              l'ordinateur l'abandonne et refait son calcul.
+            </li>
+            <li>
+              Si le plongeur quitte le palier trop tôt, l'ordinateur lui demande d'y redescendre, et le temps passé
+              au-dessus compte comme une infraction. En mode <b>Loisir</b>, le palier non terminé reste affiché à la
+              place du suivant jusqu'à ce que le plongeur y redescende et le termine, même si les tissus
+              permettraient de remonter. En mode <b>Tech</b>, il reste exigé tant que les tissus l'imposent encore.
+            </li>
+            <li>Le dernier palier se fait à 3 m ou à 6 m, selon le réglage.</li>
+            <li>
+              Pendant la remontée calculée par l'ordinateur, le plan est figé : le plongeur suit les paliers annoncés
+              au départ.
+            </li>
+          </ul>
+        </details>
+
+        <details>
+          <summary>Facteurs de gradient (GF)</summary>
+          <p>
+            <b>Le point de départ : la sursaturation.</b> À la remontée, la pression ambiante baisse plus vite que la
+            tension d'azote des compartiments. Un compartiment dont la tension dépasse la pression ambiante est{' '}
+            <i>sursaturé</i>. Une légère sursaturation est utile : plus l'écart entre la tension du compartiment et la
+            ppN₂ inspirée est grand, plus l'azote s'élimine vite. Trop de sursaturation, en revanche, favorise la
+            formation de bulles et l'accident de décompression.
+          </p>
+          <p>
+            <b>La M-value.</b> La M-value d'un compartiment est la tension d'azote maximale qu'il tolère selon le
+            modèle de Bühlmann. Elle dépend de la pression ambiante : M = P<sub>amb</sub> / b + a, où a et b sont
+            propres à chaque compartiment. Bühlmann l'a établie à partir de plongées réelles sans symptômes : c'est
+            une limite statistique, pas une frontière de sécurité absolue. Remonter au ras des M-values expose encore
+            à un risque non négligeable.
+          </p>
+          <p>
+            <b>Le facteur de gradient.</b> Proposé par Erik Baker, un GF réduit la sursaturation tolérée. Il ne retire
+            pas une quantité fixe à la M-value : il ne garde qu'un pourcentage de l'écart entre la pression ambiante
+            et la M-value.
+          </p>
+          <p className="formula">
+            M<sub>GF</sub> = P<sub>amb</sub> + GF × (M − P<sub>amb</sub>)
+          </p>
+          <ul>
+            <li>GF = 0 % : aucune sursaturation tolérée, la limite est la pression ambiante.</li>
+            <li>GF = 100 % : la M-value de Bühlmann, sans marge.</li>
+            <li>GF = 85 % : 85 % de la sursaturation tolérée par le modèle.</li>
+          </ul>
+          <p>
+            Le GF se mesure à partir de la pression ambiante, et non de la ppN₂ inspirée : tant que la tension reste
+            sous la pression ambiante, l'azote ne peut pas sortir de solution sous forme de bulles. Entre la ppN₂
+            inspirée et la pression ambiante, le compartiment élimine déjà de l'azote sans aucune sursaturation, mais
+            lentement.
+          </p>
+          <p>
+            <b>GF bas et GF haut.</b> On règle deux valeurs, notées GF bas/GF haut (par exemple 30/85) :
+          </p>
+          <ul>
+            <li>
+              le <b>GF bas</b> s'applique au premier palier et plus profond. Il fixe la profondeur du premier palier :
+              plus il est faible, plus ce palier est profond ;
+            </li>
+            <li>
+              le <b>GF haut</b> s'applique à l'arrivée en surface. Il fixe la sursaturation acceptée à la sortie : plus
+              il est faible, plus les paliers proches de la surface sont longs ;
+            </li>
+            <li>
+              entre le premier palier et la surface, le GF augmente linéairement avec la remontée.
+            </li>
+          </ul>
+          <p>
+            Des GF symétriques (par exemple 85/85) donnent une M-value réduite rectiligne ; des GF asymétriques la font
+            plier au premier palier. En mode Loisir, les niveaux P0, P1 et P2 correspondent à des GF symétriques de 90,
+            85 et 80 %. En mode Tech, les deux valeurs se règlent librement.
+          </p>
+          <p>
+            <b>Effet sur la remontée.</b> Exemple calculé par le simulateur pour 25 min à 40 m à l'air, sans palier de
+            sécurité :
+          </p>
+          <table className="guide-table">
+            <thead>
+              <tr><th>GF</th><th>1er palier</th><th>Durée de remontée</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>85/85</td><td>9 m</td><td>30 min</td></tr>
+              <tr><td>30/85</td><td>18 m</td><td>34 min</td></tr>
+              <tr><td>30/30</td><td>18 m</td><td>2 h 39</td></tr>
+              <tr><td>10/10</td><td>24 m</td><td>8 h 19</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Un GF bas faible coûte peu de temps, alors qu'un GF haut faible allonge fortement les paliers proches de
+            la surface. Tout faire sous la pression ambiante (GF proche de 0) rendrait la remontée interminable : les
+            paliers deviendraient très profonds, et à ces profondeurs les compartiments lents continuent d'absorber de
+            l'azote. Choisir des GF, c'est donc arbitrer entre marge de sécurité et durée de remontée.
+          </p>
+          <p>
+            <b>Le GF99.</b> En mode Tech, l'ordinateur affiche le GF99 : la sursaturation actuelle du compartiment le
+            plus sursaturé, exprimée en pourcentage de l'écart entre pression ambiante et M-value. 0 % ou moins : aucune
+            sursaturation ; 100 % : la M-value est atteinte.
+          </p>
+          <p>
+            <b>Le voir dans le simulateur.</b> Le graphique « Tension d'azote et M-Values » montre la zone verte de
+            sursaturation tolérée, de la pression ambiante (GF 0 %) à la M-value (GF 100 %), et la M-value réduite par
+            les GF au milieu. Changez les GF en mode Tech pour voir la droite réduite se déplacer, le premier palier
+            changer de profondeur et la durée de remontée évoluer.
+          </p>
+        </details>
+
+        <details>
+          <summary>Palier de sécurité</summary>
+          <p>
+            S'il est activé, un palier de 3 min à 3 m est ajouté à toute remontée depuis plus de 3 m, même sans palier
+            obligatoire. Lors d'une plongée avec paliers, il s'ajoute au palier obligatoire de 3 m sans le
+            raccourcir. Si le dernier palier est réglé à 6 m, il se fait en passant à 3 m.
+          </p>
+        </details>
+
+        <details>
+          <summary>Alarmes</summary>
+          <ul>
+            <li>
+              <b>REMONTÉE TROP RAPIDE</b> : la vitesse de remontée dépasse la vitesse maximale réglée.
+            </li>
+            <li>
+              <b>PLAFOND DÉPASSÉ — REDESCENDRE</b> : le plongeur est remonté au-dessus du plafond alors que des paliers
+              sont dus.
+            </li>
+            <li>
+              <b>PALIER … NON TERMINÉ — REDESCENDRE</b> : le plongeur a quitté un palier avant la fin de son décompte.
+            </li>
+            <li>
+              <b>ppO₂</b> : la profondeur dépasse la MOD du mélange, donc la ppO₂ maximale réglée est dépassée.
+            </li>
+            <li>
+              <b>MODE DÉCO · PALIERS OBLIGATOIRES</b> : la limite sans palier est dépassée.
+            </li>
+          </ul>
+          <p>Le pavé du profil signale aussi à l'avance une remontée trop rapide ou une profondeur au-delà de la MOD.</p>
+        </details>
+
+        <details>
+          <summary>Infractions et mode SOS</summary>
+          <p>L'ordinateur considère qu'il y a infraction dans deux cas :</p>
+          <ul>
+            <li>
+              le plongeur reste au-dessus du plafond, ou d'un palier non terminé, plus de 3 minutes au total pendant la
+              plongée (palier non respecté) ;
+            </li>
+            <li>il remonte à plus de 20 m/min sur au moins 15 m, distance comptée entre 20 m et la surface (remontée rapide).</li>
+          </ul>
+          <p>La réaction dépend du mode :</p>
+          <ul>
+            <li>
+              <b>Loisir</b> : l'ordinateur se verrouille en mode <b>SOS</b>. Il n'affiche plus que la profondeur et la
+              durée, et ne calcule plus de paliers.
+            </li>
+            <li>
+              <b>Tech</b> : l'ordinateur ne se verrouille pas et continue à afficher la procédure de désaturation
+              (paliers, DTR). Après la plongée, le mode surface affiche un avertissement{' '}
+              <b>INFRACTION</b> avec sa cause.
+            </li>
+          </ul>
+          <p>
+            Dans les deux modes, l'interdiction de vol passe à 24 h et le graphique du profil indique l'instant de
+            l'infraction.
+          </p>
+        </details>
+
+        <details>
+          <summary>Mode surface et interdiction de vol</summary>
+          <ul>
+            <li>
+              Avant l'immersion, l'ordinateur est en mode surface : heure, et « prêt à plonger ». Les tissus sont à
+              l'équilibre avec l'air en surface. L'horloge est simulée : la mise à l'eau a lieu à l'heure d'ouverture
+              de la page.
+            </li>
+            <li>
+              La plongée se termine à l'arrivée en surface, sauf si des paliers restent dus (plafond encore dépassé).
+              L'écran affiche alors <b>EN SURFACE</b> pendant 2 minutes, puis repasse en mode surface.
+            </li>
+            <li>
+              Le mode surface affiche l'<b>intervalle de surface</b> et le temps d'<b>interdiction de vol</b> (« no
+              fly ») : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou une
+              infraction (recommandations DAN).
+            </li>
+          </ul>
+        </details>
+
+        <p className="disclaimer">
+          ⚠ Outil pédagogique : il ne remplace ni une formation, ni le mode d'emploi de votre propre ordinateur, et ne
+          doit pas servir à planifier une plongée réelle.
+        </p>
+      </section>
+    </dialog>
+  )
+}

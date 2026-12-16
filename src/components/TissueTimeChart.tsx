@@ -69,7 +69,7 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <PanelTitle collapsed={collapsed} onToggle={toggle}>Charge en azote des 16 compartiments au cours du temps</PanelTitle>
+        <PanelTitle collapsed={collapsed} onToggle={toggle} help="guide-compartiments-temps">Charge en azote des 16 compartiments au cours du temps</PanelTitle>
       </div>
       {!collapsed && (
         <>

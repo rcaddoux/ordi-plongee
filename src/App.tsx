@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_SETTINGS, type Settings, maxOperatingDepth } from './model/buhlmann'
 import { type DisplayMode, REC_PRESETS, type RecPreset } from './model/modes'
 import { type ProfileSegment, buildDive, readout } from './model/dive'
@@ -9,6 +9,8 @@ import { TissueTimeChart } from './components/TissueTimeChart'
 import { DesaturationChart } from './components/DesaturationChart'
 import { DEFAULT_PROFILE, ProfileEditor } from './components/ProfileEditor'
 import { AscentPanel } from './components/AscentPanel'
+import { ascentSummary } from './components/ascentSummary'
+import { HelpButton } from './components/HelpButton'
 import type { Skin } from './components/DiveComputer'
 import { unlockAudio } from './components/alarmSound'
 import { DisclaimerDialog } from './components/DisclaimerDialog'
@@ -16,6 +18,7 @@ import { PanelTitle } from './components/Collapsible'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TimeControls } from './components/TimeControls'
 import { UserGuide } from './components/UserGuide'
+import { HelpContext } from './components/helpContext'
 import '@fontsource/dotgothic16/latin-400.css'
 import './App.css'
 
@@ -87,8 +90,15 @@ export default function App() {
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(10)
   const [guideOpen, setGuideOpen] = useState(false)
+  const [guideSection, setGuideSection] = useState<string | undefined>()
+  const openGuide = useCallback((section?: string) => {
+    setGuideSection(section)
+    setGuideOpen(true)
+  }, [])
   // Pavé « Profil de plongée » : repliable, toujours ouvert au chargement (y compris sur mobile)
   const [profileCollapsed, setProfileCollapsed] = useState(false)
+  // Onglet du pavé « Profil de plongée » : saisie des segments ou protocole de remontée
+  const [profileTab, setProfileTab] = useState<'segments' | 'ascent'>('segments')
   // Horloge simulée : la mise à l'eau a lieu à l'heure d'ouverture de la page
   const [clockStart] = useState(() => {
     const d = new Date()
@@ -145,6 +155,7 @@ export default function App() {
   }, [playing, speed, dive.totalTime])
 
   return (
+    <HelpContext.Provider value={openGuide}>
     <div className="app">
       <header className="app-header">
         <div className="title-row">
@@ -153,7 +164,7 @@ export default function App() {
           </h1>
           <button
             className="guide-link"
-            onClick={() => setGuideOpen(true)}
+            onClick={() => openGuide()}
             aria-label="Mode d'emploi"
             title="Mode d'emploi"
           >
@@ -194,23 +205,53 @@ export default function App() {
             }}
           />
           <section className="panel">
-            <PanelTitle level="h2" collapsed={profileCollapsed} onToggle={() => setProfileCollapsed((c) => !c)}>
+            <PanelTitle level="h2" help="guide-profil" collapsed={profileCollapsed} onToggle={() => setProfileCollapsed((c) => !c)}>
               Profil de plongée
             </PanelTitle>
             {!profileCollapsed && (
               <>
-                <ProfileEditor
-                  profile={profile}
-                  onChange={setProfile}
-                  onScenarioLoad={() => {
-                    // Nouveau scénario : la plongée revient au début
-                    setPlaying(false)
-                    setT(0)
-                  }}
-                  mod={maxOperatingDepth(eff)}
-                  maxAscentRate={eff.ascentRate}
-                />
-                <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
+                <div className="profile-tabs">
+                  <div className="seg" role="tablist" aria-label="Contenu du pavé">
+                    <button
+                      id="tab-segments"
+                      role="tab"
+                      aria-selected={profileTab === 'segments'}
+                      aria-controls="segments-tabpanel"
+                      className={profileTab === 'segments' ? 'on' : ''}
+                      onClick={() => setProfileTab('segments')}
+                    >
+                      Segments
+                    </button>
+                    <button
+                      id="tab-ascent"
+                      role="tab"
+                      aria-selected={profileTab === 'ascent'}
+                      aria-controls="ascent-tabpanel"
+                      className={profileTab === 'ascent' ? 'on' : ''}
+                      onClick={() => setProfileTab('ascent')}
+                    >
+                      Remontée · <span className="tab-summary">{ascentSummary(r, dive, tech)}</span>
+                    </button>
+                  </div>
+                  {profileTab === 'ascent' && <HelpButton section="guide-protocole" label="Protocole de remontée" />}
+                </div>
+                {profileTab === 'segments' ? (
+                  <div id="segments-tabpanel" role="tabpanel" aria-labelledby="tab-segments">
+                    <ProfileEditor
+                      profile={profile}
+                      onChange={setProfile}
+                      onScenarioLoad={() => {
+                        // Nouveau scénario : la plongée revient au début
+                        setPlaying(false)
+                        setT(0)
+                      }}
+                      mod={maxOperatingDepth(eff)}
+                      maxAscentRate={eff.ascentRate}
+                    />
+                  </div>
+                ) : (
+                  <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
+                )}
               </>
             )}
           </section>
@@ -232,7 +273,7 @@ export default function App() {
           <DesaturationChart dive={dive} t={tc} s={eff} leading={r.leading} onSeek={setT} />
         </div>
       </main>
-      <UserGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <UserGuide open={guideOpen} section={guideSection} onClose={() => setGuideOpen(false)} />
       <DisclaimerDialog />
       <SettingsDialog
         open={settingsOpen}
@@ -245,5 +286,6 @@ export default function App() {
         onRecPreset={setRecPreset}
       />
     </div>
+    </HelpContext.Provider>
   )
 }

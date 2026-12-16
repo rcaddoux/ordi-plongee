@@ -87,7 +87,7 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <PanelTitle collapsed={collapsed} onToggle={toggle}>Charge en azote des 16 compartiments à {fmtMinSec(t)}</PanelTitle>
+        <PanelTitle collapsed={collapsed} onToggle={toggle} help="guide-compartiments" helpLabel="Charge en azote des 16 compartiments">Charge en azote des 16 compartiments à {fmtMinSec(t)}</PanelTitle>
         {!collapsed && (
         <div className="seg" role="tablist" aria-label="Mode d'affichage">
           {(

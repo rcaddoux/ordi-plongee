@@ -140,7 +140,7 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <PanelTitle collapsed={collapsed} onToggle={toggleCollapsed}>Tension d'azote et M-Values pendant la phase de désaturation</PanelTitle>
+        <PanelTitle collapsed={collapsed} onToggle={toggleCollapsed} help="guide-desaturation">Tension d'azote et M-Values pendant la phase de désaturation</PanelTitle>
       </div>
       {!collapsed && (
         <>

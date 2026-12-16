@@ -84,7 +84,7 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <PanelTitle collapsed={collapsed} onToggle={toggle}>Visualisation de la plongée</PanelTitle>
+        <PanelTitle collapsed={collapsed} onToggle={toggle} help="guide-visualisation">Visualisation de la plongée</PanelTitle>
         {!collapsed && (
         <div className="legend">
           <span className="legend-item">

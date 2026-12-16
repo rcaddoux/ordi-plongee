@@ -2,23 +2,38 @@ import { useEffect, useRef } from 'react'
 
 interface Props {
   open: boolean
+  /** Section à afficher à l'ouverture (id d'un élément du guide) */
+  section?: string
   onClose: () => void
 }
 
 /** Fenêtre modale « Mode d'emploi » : utilisation du simulateur et règles de fonctionnement de l'ordinateur. */
-export function UserGuide({ open, onClose }: Props) {
+export function UserGuide({ open, section, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
     if (!d) return
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
-  }, [open])
+    if (!open) return
+    const target = section ? d.querySelector<HTMLElement>(`#${section}`) : null
+    if (!target) {
+      d.scrollTop = 0
+      return
+    }
+    // Déplie la section concernée, la fait défiler en haut et la met en évidence
+    const det = target.closest('details')
+    if (det) det.open = true
+    target.scrollIntoView({ block: 'start' })
+    target.classList.remove('guide-target')
+    void target.offsetWidth
+    target.classList.add('guide-target')
+  }, [open, section])
 
   return (
     <dialog
       ref={ref}
-      className="modal"
+      className="modal modal-guide"
       aria-labelledby="guide-title"
       onClose={onClose}
       onClick={(e) => {
@@ -40,10 +55,11 @@ export function UserGuide({ open, onClose }: Props) {
 
         <h3 className="guide-part">Utiliser le simulateur</h3>
 
-        <details open>
+        <details open id="guide-profil">
           <summary>1. Décrire la plongée (profil)</summary>
           <p>
-            Le profil se saisit segment par segment dans le pavé <b>Profil de plongée</b>. On part toujours de la
+            Le profil se saisit segment par segment dans l'onglet <b>Segments</b> du pavé <b>Profil de plongée</b>
+            (l'onglet <b>Remontée</b> affiche le protocole de remontée, voir la section 5). On part toujours de la
             surface (ligne 0, non modifiable). Chaque segment indique :
           </p>
           <ul>
@@ -189,23 +205,24 @@ export function UserGuide({ open, onClose }: Props) {
             Un clic sur le titre d'un pavé graphique, ou du pavé « Profil de plongée », le replie ou le déplie (▾ /
             ▸). Sur mobile, les pavés graphiques sont repliés au chargement de la page ; le profil, lui, est toujours
             ouvert au chargement ; la barre de lecture sous « Visualisation de la plongée » reste
-            visible même repliée.
+            visible même repliée. Le petit bouton <b>?</b> à côté de chaque titre ouvre ce mode d'emploi
+            directement à la section qui décrit le pavé.
           </p>
           <ul>
-            <li>
+            <li id="guide-visualisation">
               <b>Visualisation de la plongée</b> : la profondeur au cours du temps et le plafond de décompression en
               orange (profondeur à ne pas dépasser en remontant). Les paliers calculés y sont annotés, la période en
               surface est colorée, et une ligne rouge marque l'instant d'une infraction (« SOS » en Loisir,
               « INFRACTION » en Tech).
             </li>
-            <li>
+            <li id="guide-compartiments">
               <b>Charge en azote des 16 compartiments à …</b> : l'état des compartiments à l'instant choisi, dont le
               temps est rappelé dans le titre. Trois affichages : <b>% M-value surface</b> (par défaut), pression en
               bar, ou tableau. En bleu, les compartiments qui absorbent de l'azote ; en vert, ceux qui en éliminent.
               Un « ! » signale un compartiment au-delà de sa limite en surface ; le numéro du compartiment directeur
               est souligné.
             </li>
-            <li>
+            <li id="guide-compartiments-temps">
               <b>Charge en azote des 16 compartiments au cours du temps</b> : l'évolution de chaque compartiment, du
               plus rapide (clair) au plus lent (foncé), avec la ppN₂ inspirée en tirets. Les compartiments rapides
               suivent vite la profondeur, les lents à peine.
@@ -213,15 +230,17 @@ export function UserGuide({ open, onClose }: Props) {
             <li>
               <b>Tension d'azote et M-Values pendant la phase de désaturation</b> : voir la section suivante.
             </li>
-            <li>
-              <b>Protocole de remontée</b>, en bas du pavé « Profil de plongée » (cliquez sur son titre pour le masquer ou
-              l'afficher) : les paliers calculés à la fin du profil saisi, dans l'ordre, avec la DTR.
-              En mode Tech, il indique aussi le GF qui permet de quitter chaque palier.
+            <li id="guide-protocole">
+              <b>Protocole de remontée</b>, dans l'onglet <b>Remontée</b> du pavé « Profil de plongée » : les paliers
+              calculés à la fin du profil saisi, dans l'ordre, avec la DTR. En mode Tech, il indique aussi le GF qui
+              permet de quitter chaque palier. L'étiquette de l'onglet résume le protocole sans avoir à l'ouvrir :
+              « DTR 34' », « sans palier », « en surface » (le profil saisi se termine en surface) ou « SOS »
+              (ordinateur verrouillé en Loisir).
             </li>
           </ul>
         </details>
 
-        <details>
+        <details id="guide-desaturation">
           <summary>6. Le graphique « Tension d'azote et M-Values »</summary>
           <p>
             Ce graphique montre comment les compartiments se désaturent pendant la <b>remontée finale</b> : du dernier

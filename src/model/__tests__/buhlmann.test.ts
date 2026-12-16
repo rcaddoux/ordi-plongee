@@ -174,12 +174,15 @@ describe('Palier de sécurité dans une plongée avec paliers', () => {
     expect(order.at(-2)).toMatch(/^stop@3/)
     expect(dive.sosTime).toBeNull()
   })
-  it('se fait à 3 m en passant quand le dernier palier obligatoire est à 6 m', () => {
+  it('se fait à 6 m, après le palier obligatoire, quand le dernier palier est à 6 m', () => {
     const dive = buildDive(lv([40, 25]), { ...DEFAULT_SETTINGS, lastStopDepth: 6 }, 'computer')
     const order = seq(dive)
-    console.log(order.join('  '))
-    expect(order.at(-1)).toMatch(/^safety@3:3/)
+    expect(order.at(-1)).toMatch(/^safety@6:3/)
     expect(order.at(-2)).toMatch(/^stop@6/)
+  })
+  it('se fait à 6 m sans palier obligatoire quand le dernier palier est à 6 m', () => {
+    const dive = buildDive(lv([20, 20]), { ...DEFAULT_SETTINGS, lastStopDepth: 6 }, 'computer')
+    expect(seq(dive)).toEqual(['safety@6:3'])
   })
   it("est absent quand l'option est désactivée", () => {
     const dive = buildDive(lv([40, 25]), { ...DEFAULT_SETTINGS, safetyStop: false }, 'computer')

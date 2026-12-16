@@ -106,7 +106,7 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
       <div className="gf-title settings-section">Autres paramètres</div>
       <div className="grid2">
         <label className="field">
-          <span>Mélange</span>
+          <span>Gaz</span>
           <select value={s.fO2} onChange={(e) => set('fO2', Number(e.target.value))}>
             <option value={0.21}>Air (21 % O₂)</option>
             <option value={0.28}>Nitrox 28</option>
@@ -156,7 +156,7 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
       </div>
       <label className="check">
         <input type="checkbox" checked={s.safetyStop} onChange={(e) => set('safetyStop', e.target.checked)} />
-        Palier de sécurité {s.safetyStopTime} min à {s.safetyStopDepth} m (y compris pendant une remontée avec paliers)
+        Palier de sécurité {s.safetyStopTime} min à {s.lastStopDepth} m (profondeur du dernier palier) (y compris pendant une remontée avec paliers)
       </label>
       <button className="btn btn-ghost" onClick={() => { onChange(DEFAULT_SETTINGS); onRecPreset('P1') }}>
         Réinitialiser les réglages

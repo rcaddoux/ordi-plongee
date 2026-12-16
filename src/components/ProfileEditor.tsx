@@ -9,6 +9,8 @@ const DEMO = 'demo:'
 interface Props {
   profile: ProfileSegment[]
   onChange: (profile: ProfileSegment[]) => void
+  /** Un scénario (démonstration ou mémorisé) vient d'être chargé */
+  onScenarioLoad?: () => void
   /** Profondeur maximale d'utilisation du mélange (m) */
   mod: number
   /** Vitesse de remontée maximale (m/min) */
@@ -22,7 +24,7 @@ export const DEFAULT_PROFILE: ProfileSegment[] = [
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo))
 
-export function ProfileEditor({ profile, onChange, mod, maxAscentRate }: Props) {
+export function ProfileEditor({ profile, onChange, onScenarioLoad, mod, maxAscentRate }: Props) {
   const deepest = Math.max(0, ...profile.map((sg) => sg.depth))
   const update = (i: number, patch: Partial<ProfileSegment>) =>
     onChange(profile.map((sg, j) => (j === i ? { ...sg, ...patch } : sg)))
@@ -47,7 +49,10 @@ export function ProfileEditor({ profile, onChange, mod, maxAscentRate }: Props) 
                 ? DEMO_SCENARIOS.find((x) => DEMO + x.title === v)
                 : scenarios.find((x) => x.title === v)
               setSelected(v)
-              if (sc) onChange(sc.profile.map((sg) => ({ ...sg })))
+              if (sc) {
+                onChange(sc.profile.map((sg) => ({ ...sg })))
+                onScenarioLoad?.()
+              }
             }}
           >
             <option value="">

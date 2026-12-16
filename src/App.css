@@ -456,8 +456,9 @@ input[type='text'] {
 .lcd-nofly { height: 68px; flex: none; }
 
 /* ---------- Taille de l'écran ajustée aux informations (fixe pour un mode donné) ---------- */
+/* Hauteur selon le nombre de lignes de la grille (mode et gaz) : 2 lignes = Loisir, 3 = Tech */
 .lcd { height: 268px; }
-.computer.mode-tech .lcd { height: 316px; }
+.computer.lcd-rows-3 .lcd { height: 316px; }
 .lcd-nofly { height: 60px; padding-top: 8px; }
 .lcd-infraction { height: 24px; padding-top: 6px; font-size: 0.66rem; white-space: nowrap; }
 /* Plafond dépassé (Tech) : valeur en vidéo inverse à l'écran monochrome */
@@ -516,3 +517,13 @@ input[type='text'] {
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 /* Pavé replié : pas d'espace sous le titre */
 .panel > .panel-title:has(.chev-closed), .chart-head:has(.chev-closed) { margin-bottom: 0; }
+
+/* ---------- Mini profil de plongée (boîtier) ---------- */
+.mini-profile {
+  flex: none; cursor: pointer; border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.mini-profile:focus-visible { outline: 2px solid var(--accent); }
+.mini-all { fill: none; stroke: #7d858c; stroke-width: 1.2; stroke-linejoin: round; }
+.mini-done { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.mini-cursor { stroke: #fff; stroke-width: 1; opacity: 0.85; }

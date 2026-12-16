@@ -79,7 +79,7 @@ export function UserGuide({ open, onClose }: Props) {
           <p>
             <b>Mémoriser</b> enregistre le profil courant sous un titre (par exemple « Épave 30 m avec paliers »). Si
             ce titre existe déjà, le scénario est remplacé. Le menu déroulant <b>Scénarios mémorisés</b> recharge un
-            profil, et 🗑 supprime le scénario sélectionné. Seul le profil est mémorisé : les réglages de l'ordinateur
+            profil et ramène la plongée à son début, et 🗑 supprime le scénario sélectionné. Seul le profil est mémorisé : les réglages de l'ordinateur
             restent ceux en cours.
           </p>
           <p>
@@ -119,7 +119,9 @@ export function UserGuide({ open, onClose }: Props) {
             </li>
             <li>Le curseur permet de se placer à n'importe quel instant.</li>
             <li>
-              Les boutons <b>⏮</b> et <b>▶ / ❚❚</b> sont aussi présents sous l'écran de l'ordinateur.
+              Les boutons <b>⏮</b> et <b>▶ / ❚❚</b> sont aussi présents sous l'écran de l'ordinateur, suivis d'un{' '}
+              <b>mini profil</b> de la plongée : la partie déjà parcourue est en bleu et un trait marque l'instant
+              courant. Un clic dans le mini profil place le curseur à cet instant.
             </li>
             <li>
               Un clic dans le graphique « Visualisation de la plongée », dans celui des compartiments au cours du temps
@@ -153,7 +155,7 @@ export function UserGuide({ open, onClose }: Props) {
               à l'air et au nitrox.
             </li>
             <li>
-              <b>Mélange</b> : air ou nitrox 28 à 40 %, et <b>ppO₂ max</b> (1,2 à 1,6 bar), qui fixe la MOD.
+              <b>Gaz</b> : air ou nitrox 28 à 40 %, et <b>ppO₂ max</b> (1,2 à 1,6 bar, 1,6 par défaut), qui fixe la MOD.
             </li>
             <li>
               <b>Eau</b> (mer ou douce) et <b>altitude</b> (niveau de la mer à 2 000 m).
@@ -162,7 +164,7 @@ export function UserGuide({ open, onClose }: Props) {
               <b>Dernier palier</b> à 3 ou 6 m, <b>vitesse de remontée maximale</b> (3 à 18 m/min, 10 par défaut).
             </li>
             <li>
-              <b>Palier de sécurité</b> : 3 min à 3 m, activé par défaut.
+              <b>Palier de sécurité</b> : 3 min à la profondeur du dernier palier (3 ou 6 m), activé par défaut.
             </li>
           </ul>
           <p>
@@ -289,12 +291,18 @@ export function UserGuide({ open, onClose }: Props) {
               <b>DTR</b> : durée totale de remontée jusqu'à la surface, paliers compris.
             </li>
             <li>
-              <b>PROF. MAX</b>, <b>MÉLANGE</b> et <b>PRUDENCE</b> (P0, P1 ou P2) en mode Loisir.
+              <b>PROF. MAX</b>, <b>TEMP.</b> (température de l'eau), <b>GAZ</b> (AIR ou NX32, NX36…) et{' '}
+              <b>PRUDENCE</b> (P0, P1 ou P2) en mode Loisir. Au nitrox, la <b>MOD</b> s'affiche aussi.
             </li>
             <li>
-              En mode Tech, en plus : <b>PLAFOND</b>, <b>GF SURF.</b> (sursaturation si l'on sortait maintenant),{' '}
-              <b>GF99</b> (sursaturation à la profondeur actuelle), <b>ppO₂</b> et <b>MOD</b>, ainsi que les GF
-              utilisés.
+              En mode Tech : <b>GF SURF.</b> (sursaturation si l'on sortait maintenant),{' '}
+              <b>GF99</b> (sursaturation à la profondeur actuelle), <b>ppO₂</b> et <b>MOD</b>, ainsi que le gaz, les
+              GF utilisés et la température de l'eau.
+            </li>
+            <li>
+              La <b>température de l'eau</b> suit un profil fictif : 22 °C jusqu'à 22 m, puis une thermocline la fait
+              chuter à 16 °C vers 27 m ; elle baisse ensuite lentement (environ 13 °C à 60 m). La hauteur de l'écran
+              dépend du nombre d'informations affichées : elle est plus grande en mode Tech.
             </li>
           </ul>
         </details>
@@ -425,9 +433,9 @@ export function UserGuide({ open, onClose }: Props) {
         <details>
           <summary>Palier de sécurité</summary>
           <p>
-            S'il est activé, un palier de 3 min à 3 m est ajouté à toute remontée depuis plus de 3 m, même sans palier
-            obligatoire. Lors d'une plongée avec paliers, il s'ajoute au palier obligatoire de 3 m sans le
-            raccourcir. Si le dernier palier est réglé à 6 m, il se fait en passant à 3 m.
+            S'il est activé, un palier de 3 min est ajouté à toute remontée, même sans palier obligatoire. Il se fait à
+            la profondeur du dernier palier : 3 m, ou 6 m si le dernier palier est réglé à 6 m. Lors d'une plongée avec
+            paliers, il s'ajoute au dernier palier obligatoire sans le raccourcir.
           </p>
         </details>
 
@@ -448,12 +456,11 @@ export function UserGuide({ open, onClose }: Props) {
             <li>
               <b>Plafond dépassé ou palier non terminé</b> (deux tons alternés) : le plongeur est remonté au-dessus du
               plafond alors que des paliers sont dus, ou a quitté un palier avant la fin de son décompte. Le libellé
-              devient <b>▼ REDESCENDRE ▼</b> et le palier à rejoindre clignote. En mode Tech, la valeur du
-              <b>PLAFOND</b> clignote aussi, en vidéo inverse à l'écran monochrome.
+              devient <b>▼ REDESCENDRE ▼</b> et le palier à rejoindre clignote.
             </li>
             <li>
               <b>ppO₂ dépassée</b> (bip long) : la profondeur dépasse la MOD du mélange. La profondeur clignote, ainsi
-              que le mélange en mode Loisir, ou la ppO₂ et la MOD en mode Tech.
+              que la MOD (et la ppO₂ en mode Tech), ou le gaz en mode Loisir à l'air.
             </li>
           </ul>
           <p>Si plusieurs alarmes sont actives, la plus grave l'emporte : plafond, puis vitesse, puis ppO₂.</p>

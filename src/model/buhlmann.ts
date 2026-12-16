@@ -20,9 +20,8 @@ export interface Settings {
   stopIncrement: number
   /** Profondeur du dernier palier (m) */
   lastStopDepth: number
-  /** Ajout d'un palier de sécurité quand aucun palier n'est obligatoire */
+  /** Palier de sécurité, fait à la profondeur du dernier palier (`lastStopDepth`) */
   safetyStop: boolean
-  safetyStopDepth: number
   safetyStopTime: number
 }
 
@@ -30,14 +29,13 @@ export const DEFAULT_SETTINGS: Settings = {
   gfLow: 0.85,
   gfHigh: 0.85,
   fO2: 0.21,
-  maxPpO2: 1.4,
+  maxPpO2: 1.6,
   surfacePressure: 1.013,
   water: 'salt',
   ascentRate: 10,
   stopIncrement: 3,
   lastStopDepth: 3,
   safetyStop: true,
-  safetyStopDepth: 3,
   safetyStopTime: 3,
 }
 
@@ -258,6 +256,8 @@ export interface AscentPlan {
 export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorIn = 0): AscentPlan {
   let t = tissues.slice()
   let d = depth
+  // Le palier de sécurité se fait à la profondeur du dernier palier (3 ou 6 m)
+  const safetyDepth = s.lastStopDepth
   const segments: PlanSegment[] = []
   const stops: PlanStop[] = []
 
@@ -288,8 +288,8 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
   })
 
   if (!needsDeco(t, s)) {
-    if (s.safetyStop && depth > s.safetyStopDepth) {
-      move(s.safetyStopDepth)
+    if (s.safetyStop && depth > safetyDepth) {
+      move(safetyDepth)
       stay('safety', s.safetyStopTime)
     }
     move(0)
@@ -301,9 +301,9 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
   let safetyDone = !s.safetyStop
   if (target > d) move(target) // plafond violé : redescendre au palier
   while (target < d) {
-    if (!safetyDone && target < s.safetyStopDepth && s.safetyStopDepth < d) {
+    if (!safetyDone && target < safetyDepth && safetyDepth < d) {
       // Le palier de sécurité est plus profond que le premier palier obligatoire : on le fait en passant
-      move(s.safetyStopDepth)
+      move(safetyDepth)
       stay('safety', s.safetyStopTime)
       safetyDone = true
     } else {
@@ -326,7 +326,7 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
   let guard = 0
   while (d > 0 && guard < 2000) {
     const next = d <= s.lastStopDepth ? 0 : Math.max(s.lastStopDepth, d - s.stopIncrement)
-    const safetyHere = !safetyDone && next < s.safetyStopDepth && s.safetyStopDepth <= d + 1e-9
+    const safetyHere = !safetyDone && next < safetyDepth && safetyDepth <= d + 1e-9
     const gfNext = gfAtDepth(next, anchor, s)
     let waited = 0
     while ((!okAt(t, next, gfNext, s) || (forceFirst && waited === 0)) && guard < 2000) {
@@ -337,7 +337,7 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
     forceFirst = false
     if (waited > 0) stops.push({ depth: d, time: waited, gf: gfNext })
     if (safetyHere) {
-      move(s.safetyStopDepth)
+      move(safetyDepth)
       stay('safety', s.safetyStopTime)
       safetyDone = true
     }

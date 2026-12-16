@@ -1,8 +1,10 @@
 import { type Settings, maxOperatingDepth } from '../model/buhlmann'
-import type { ComputerReadout } from '../model/dive'
+import type { ComputerReadout, Dive } from '../model/dive'
+import { MiniProfile } from './MiniProfile'
 import type { DisplayMode, RecPreset } from '../model/modes'
 import { fmtDepth, fmtHourMin, fmtMinCeil, fmtMinSec, pct } from '../format'
 import { type AlarmKind, useAlarmSound } from './alarmSound'
+import { waterTemperature } from '../model/temperature'
 
 /** Texte des alarmes, lu par les lecteurs d'écran (l'écran les signale visuellement) */
 const ALARM_TEXT: Record<AlarmKind, string> = {
@@ -33,6 +35,10 @@ interface Props {
   /** Lecture / pause et retour au début (boutons du boîtier) */
   onPlay: (p: boolean) => void
   onRewind: () => void
+  /** Plongée et instant courant, pour le mini profil du boîtier */
+  dive: Dive
+  t: number
+  onSeek: (t: number) => void
   /** Alarmes sonores activées */
   sound: boolean
   onToggleSound: () => void
@@ -63,11 +69,13 @@ export function DiveComputer({
   playing,
   onPlay,
   onRewind,
+  dive,
+  t,
+  onSeek,
   sound,
   onToggleSound,
 }: Props) {
   const mono = skin === 'mono'
-  const rootClass = `computer${mono ? ' skin-mono' : ''}${mode === 'tech' ? ' mode-tech' : ''}`
   const skinLabel = mono ? 'Écran couleur' : 'Écran monochrome (cristaux liquides)'
   const soundLabel = sound ? 'Couper les alarmes sonores' : 'Activer les alarmes sonores'
   const gear = (
@@ -110,6 +118,7 @@ export function DiveComputer({
       >
         {playing ? '❚❚' : '▶'}
       </button>
+      <MiniProfile dive={dive} t={t} onSeek={onSeek} />
     </div>
   )
   const { state } = r
@@ -132,7 +141,15 @@ export function DiveComputer({
           : null
   useAlarmSound(alarm, sound && playing)
   const mix = s.fO2 === 0.21 ? 'AIR' : `NX${pct(s.fO2)}`
+  /** MOD : toujours en Tech, en Loisir seulement au nitrox ; ppO₂ : en Tech seulement */
+  const nitrox = s.fO2 !== 0.21
+  const temp = `${Math.round(waterTemperature(state.depth))}°C`
   const mod = maxOperatingDepth(s)
+  const ppO2Cell = <Cell label="ppO₂" value={r.ppO2.toFixed(2)} cls={ppO2Alarm ? 'lcd-alarm' : ''} />
+  const modCell = <Cell label="MOD" value={`${Math.floor(mod)}m`} cls={state.depth > mod + 1e-6 ? 'lcd-alarm' : ''} />
+  /** Lignes de la grille d'informations : fixent la hauteur de l'écran pour ce mode et ce gaz */
+  const gridRows = Math.ceil((tech ? 9 : nitrox ? 6 : 5) / 3)
+  const rootClass = `computer lcd-rows-${gridRows}${mono ? ' skin-mono' : ''}${tech ? ' mode-tech' : ''}`
 
   let mainLabel: string
   let mainValue: string
@@ -309,14 +326,8 @@ export function DiveComputer({
 
           <div className="lcd-row lcd-grid">
             <Cell label="DTR" value={r.phase === 'dive' ? `${fmtMinCeil(r.tts)}'` : '--'} />
-            {tech && (
-              <Cell
-                label="PLAFOND"
-                value={state.ceiling > 0 ? `${state.ceiling.toFixed(1)}m` : '--'}
-                cls={r.ceilingViolation ? 'lcd-alarm lcd-inv' : ''}
-              />
-            )}
             <Cell label="PROF. MAX" value={`${r.maxDepth.toFixed(1)}m`} />
+            {tech && <Cell label="TEMP." value={temp} />}
             {tech && (
               <Cell
                 label="GF SURF."
@@ -325,10 +336,13 @@ export function DiveComputer({
               />
             )}
             {tech && <Cell label="GF99" value={`${Math.max(0, Math.round(r.gf99))}%`} />}
-            {tech && <Cell label="ppO₂" value={r.ppO2.toFixed(2)} cls={ppO2Alarm ? 'lcd-alarm' : ''} />}
-            {tech && <Cell label="MOD" value={`${Math.floor(mod)}m`} cls={state.depth > mod + 1e-6 ? 'lcd-alarm' : ''} />}
-            <Cell label="MÉLANGE" value={mix} cls={!tech && ppO2Alarm ? 'lcd-alarm' : ''} />
-            <Cell label={tech ? 'GF' : 'PRUDENCE'} value={tech ? `${pct(s.gfLow)}/${pct(s.gfHigh)}` : recPreset} />
+            {tech && <Cell label="GF" value={`${pct(s.gfLow)}/${pct(s.gfHigh)}`} />}
+            {!tech && <Cell label="TEMP." value={temp} />}
+            {tech && ppO2Cell}
+            {tech && modCell}
+            <Cell label="GAZ" value={mix} cls={!tech && !nitrox && ppO2Alarm ? 'lcd-alarm' : ''} />
+            {!tech && nitrox && modCell}
+            {!tech && <Cell label="PRUDENCE" value={recPreset} />}
           </div>
 
           <div className="sr-only" aria-live="assertive">

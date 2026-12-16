@@ -32,12 +32,13 @@ npx vitest run   # tests du moteur de calcul
 - Réglages de l’ordinateur dans une fenêtre modale, ouverte par l’engrenage en haut à droite de l’ordinateur.
 - Alarmes visuelles (cadre et valeur en cause qui clignotent) et sonores (Web Audio, un son par alarme, pendant la lecture ; bouton 🔊 pour les couper).
 - Pavés graphiques et pavé « Profil de plongée » repliables individuellement (clic sur le titre) ; les graphiques sont repliés par défaut sur mobile, le profil est toujours ouvert au chargement.
-- Boutons lecture / pause et retour au début sous l’écran de l’ordinateur.
+- Température de l’eau affichée (profil fictif : 22 °C jusqu’à 22 m, thermocline, puis lente baisse) ; MOD affichée en Loisir au nitrox.
+- Boutons lecture / pause et retour au début sous l’écran de l’ordinateur, avec un mini profil de la plongée (progression, clic pour se placer).
 - Deux habillages de l’écran, couleur ou monochrome (cristaux liquides), à basculer avec le bouton ◐ ; le choix est mémorisé.
 - Graphique de la charge en azote des 16 compartiments (pression en bar, % de la M-value en surface, ou tableau).
 - Graphique de la charge en azote des 16 compartiments au cours du temps, avec la ppN₂ inspirée.
 - Graphique de la tension d'azote en fonction de la profondeur pendant la remontée finale, avec la droite des M-values de chaque compartiment et la pression ambiante ; compartiments filtrables.
-- Réglages : GF bas/haut, air/nitrox, eau douce/mer, altitude, vitesse de remontée maximale, dernier palier à 3 ou 6 m, palier de sécurité (3 min à 3 m, aussi ajouté aux plongées avec paliers).
+- Réglages : GF bas/haut, air/nitrox, eau douce/mer, altitude, vitesse de remontée maximale, dernier palier à 3 ou 6 m, palier de sécurité (3 min à la profondeur du dernier palier, aussi ajouté aux plongées avec paliers).
 - Ajouter `#t=34&mode=tech` à l'URL pour ouvrir la simulation à 34 min en mode Tech.
 
 ## Modèle

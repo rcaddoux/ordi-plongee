@@ -51,7 +51,6 @@ function load(): Saved {
       settings: {
         ...DEFAULT_SETTINGS,
         ...v.settings,
-        safetyStopDepth: DEFAULT_SETTINGS.safetyStopDepth,
         safetyStopTime: DEFAULT_SETTINGS.safetyStopTime,
       },
       mode: v.mode === 'tech' ? 'tech' : 'loisir',
@@ -86,7 +85,7 @@ export default function App() {
     return m ? Number(m[1]) : 0
   })
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(30)
+  const [speed, setSpeed] = useState(10)
   const [guideOpen, setGuideOpen] = useState(false)
   // Pavé « Profil de plongée » : repliable, toujours ouvert au chargement (y compris sur mobile)
   const [profileCollapsed, setProfileCollapsed] = useState(false)
@@ -185,6 +184,9 @@ export default function App() {
             playing={playing}
             onPlay={handlePlay}
             onRewind={() => setT(0)}
+            dive={dive}
+            t={tc}
+            onSeek={setT}
             sound={sound}
             onToggleSound={() => {
               if (!sound) unlockAudio()
@@ -197,7 +199,17 @@ export default function App() {
             </PanelTitle>
             {!profileCollapsed && (
               <>
-                <ProfileEditor profile={profile} onChange={setProfile} mod={maxOperatingDepth(eff)} maxAscentRate={eff.ascentRate} />
+                <ProfileEditor
+                  profile={profile}
+                  onChange={setProfile}
+                  onScenarioLoad={() => {
+                    // Nouveau scénario : la plongée revient au début
+                    setPlaying(false)
+                    setT(0)
+                  }}
+                  mod={maxOperatingDepth(eff)}
+                  maxAscentRate={eff.ascentRate}
+                />
                 <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
               </>
             )}

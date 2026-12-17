@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { type Settings, maxOperatingDepth } from '../model/buhlmann'
 import type { ComputerReadout, Dive } from '../model/dive'
 import { MiniProfile } from './MiniProfile'
@@ -42,6 +43,8 @@ interface Props {
   /** Alarmes sonores activées */
   sound: boolean
   onToggleSound: () => void
+  /** Bouton « Ouvrir un profil » du boîtier, après lecture / pause */
+  profileButton?: ReactNode
 }
 
 function Cell({ label, value, cls = '' }: { label: string; value: string; cls?: string }) {
@@ -74,6 +77,7 @@ export function DiveComputer({
   onSeek,
   sound,
   onToggleSound,
+  profileButton,
 }: Props) {
   const mono = skin === 'mono'
   const skinLabel = mono ? 'Écran couleur' : 'Écran monochrome (cristaux liquides)'
@@ -118,9 +122,11 @@ export function DiveComputer({
       >
         {playing ? '❚❚' : '▶'}
       </button>
+      {profileButton}
       <MiniProfile dive={dive} t={t} onSeek={onSeek} />
     </div>
   )
+
   const { state } = r
   const ascending = state.verticalSpeed > 0.05
   const descending = state.verticalSpeed < -0.05
@@ -254,20 +260,20 @@ export function DiveComputer({
                 <div className="lcd-label">HEURE</div>
                 <div className="lcd-big">{clock.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
               </div>
-              <div className="lcd-cell lcd-right">
-                <div className="lcd-label">MODE</div>
-                <div className="lcd-mid lcd-surface-tag">SURFACE</div>
-              </div>
+              <div className="lcd-cell lcd-right" />
             </div>
             <div className="lcd-main">
               <div className="lcd-label">INTERVALLE SURFACE</div>
               <div className="lcd-huge">{after && r.surfaceSince !== null ? fmtHourMin(r.surfaceSince) : '--:--'}</div>
             </div>
+            {/* Interdiction de vol : affichée seulement quand elle est en cours (l'emplacement reste réservé) */}
             <div className={`lcd-nofly ${after && r.noFlyRemaining > 0 ? 'on' : ''}`}>
-              <div className="lcd-label">NO FLY</div>
-              <div className="lcd-nofly-value">
-                ✈ {after && r.noFlyRemaining > 0 ? fmtHourMin(Math.ceil(r.noFlyRemaining)) : '--:--'}
-              </div>
+              {after && r.noFlyRemaining > 0 && (
+                <>
+                  <div className="lcd-label">NO FLY</div>
+                  <div className="lcd-nofly-value">✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}</div>
+                </>
+              )}
             </div>
             <div className="lcd-infraction">
               {after && r.sos && (

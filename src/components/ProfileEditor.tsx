@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { type ProfileSegment, segmentSpeed } from '../model/dive'
-import { type Scenario, useScenarios } from '../hooks/useScenarios'
-import { DEMO_SCENARIOS } from '../model/demos'
+import type { Scenario } from '../hooks/useScenarios'
+import { fmtMinSec } from '../format'
+import { NumField } from './NumField'
+import { scenarioTitle } from './scenarioValue'
+import { setSegmentDepth, travelTime } from '../model/profileEdit'
 
-/** Préfixe des valeurs du menu désignant un scénario de démonstration */
-const DEMO = 'demo:'
 
 interface Props {
   profile: ProfileSegment[]
   onChange: (profile: ProfileSegment[]) => void
-  /** Un scénario (démonstration ou mémorisé) vient d'être chargé */
-  onScenarioLoad?: () => void
+  /** Scénarios mémorisés et scénario choisi dans le menu (affiché sur le boîtier de l'ordinateur) */
+  scenarios: Scenario[]
+  selected: string
+  /** Mémorise le profil courant sous ce titre */
+  onSave: (title: string) => void
   /** Profondeur maximale d'utilisation du mélange (m) */
   mod: number
   /** Vitesse de remontée maximale (m/min) */
@@ -22,140 +26,118 @@ export const DEFAULT_PROFILE: ProfileSegment[] = [
   { depth: 40, duration: 23 },
 ]
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo))
+/** Vitesse de descente par défaut (m/min) d'un segment qui devient une descente */
+const DEFAULT_DESCENT_RATE = 20
+const EPS = 1e-9
 
-export function ProfileEditor({ profile, onChange, onScenarioLoad, mod, maxAscentRate }: Props) {
+export function ProfileEditor({ profile, onChange, scenarios, selected, onSave, mod, maxAscentRate }: Props) {
   const deepest = Math.max(0, ...profile.map((sg) => sg.depth))
   const update = (i: number, patch: Partial<ProfileSegment>) =>
     onChange(profile.map((sg, j) => (j === i ? { ...sg, ...patch } : sg)))
   const startDepths = profile.map((_, i) => (i === 0 ? 0 : profile[i - 1].depth))
   const lastDepth = profile.at(-1)?.depth ?? 0
-  const tooFast = profile.some((sg, i) => -segmentSpeed(startDepths[i], sg) > maxAscentRate + 1e-9)
+  const tooFast = profile.some((sg, i) => -segmentSpeed(startDepths[i], sg) > maxAscentRate + EPS)
+  // Temps écoulé à la fin de chaque segment
+  const ends = profile.reduce<number[]>((acc, sg) => [...acc, (acc.at(-1) ?? 0) + sg.duration], [])
+  const defaultAscentRate = Math.min(10, maxAscentRate)
 
-  const { scenarios, save, remove } = useScenarios()
-  const [selected, setSelected] = useState('')
+  // Profil au moment où l'on entre dans un champ de profondeur : les durées recalculées partent de lui,
+  // pour qu'une valeur intermédiaire pendant la frappe ne fasse pas perdre la vitesse ou la durée d'origine.
+  const snapshot = useRef<ProfileSegment[] | null>(null)
+
+  /** Nouvelle profondeur de fin du segment i : les vitesses des trajets sont conservées, les durées recalculées. */
+  const setDepth = (i: number, depth: number) =>
+    onChange(
+      setSegmentDepth(profile, snapshot.current ?? profile, i, depth, {
+        descent: DEFAULT_DESCENT_RATE,
+        ascent: defaultAscentRate,
+      }),
+    )
+
+  // Navigation au clavier : Entrée passe au champ suivant (Maj+Entrée : précédent) ;
+  // sur le dernier champ, Entrée ajoute un segment et place le curseur sur sa profondeur.
+  const tableRef = useRef<HTMLTableElement>(null)
+  const focusNewRow = useRef(false)
+  useEffect(() => {
+    if (!focusNewRow.current) return
+    focusNewRow.current = false
+    tableRef.current?.querySelector<HTMLInputElement>('tbody tr:last-child input')?.focus()
+  }, [profile.length])
+  const addSegment = () => onChange([...profile, { depth: lastDepth, duration: 5 }])
+  const onEnter = (input: HTMLInputElement, back: boolean) => {
+    const inputs = [...(tableRef.current?.querySelectorAll<HTMLInputElement>('input:not([disabled])') ?? [])]
+    const k = inputs.indexOf(input)
+    if (back) inputs[k - 1]?.focus()
+    else if (k < inputs.length - 1) inputs[k + 1].focus()
+    else {
+      focusNewRow.current = true
+      addSegment()
+    }
+  }
+
   const [saveOpen, setSaveOpen] = useState(false)
 
   return (
     <div className="tab-body">
-      <div className="scenarios">
-        <div className="scenario-row">
-          <select
-            value={selected}
-            aria-label="Scénarios mémorisés"
-            onChange={(e) => {
-              const v = e.target.value
-              const sc = v.startsWith(DEMO)
-                ? DEMO_SCENARIOS.find((x) => DEMO + x.title === v)
-                : scenarios.find((x) => x.title === v)
-              setSelected(v)
-              if (sc) {
-                onChange(sc.profile.map((sg) => ({ ...sg })))
-                onScenarioLoad?.()
-              }
-            }}
-          >
-            <option value="">
-              Scénarios mémorisés ({scenarios.length + DEMO_SCENARIOS.length})…
-            </option>
-            <optgroup label="Démonstrations">
-              {DEMO_SCENARIOS.map((sc) => (
-                <option key={sc.title} value={DEMO + sc.title}>
-                  {sc.title}
-                </option>
-              ))}
-            </optgroup>
-            {scenarios.length > 0 && (
-              <optgroup label="Mes scénarios">
-                {scenarios.map((sc) => (
-                  <option key={sc.title} value={sc.title}>
-                    {sc.title}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-          <button
-            className="icon-btn"
-            aria-label="Supprimer le scénario sélectionné"
-            title="Supprimer le scénario sélectionné"
-            disabled={!selected || selected.startsWith(DEMO)}
-            onClick={() => {
-              if (selected && window.confirm(`Supprimer le scénario « ${selected} » ?`)) {
-                remove(selected)
-                setSelected('')
-              }
-            }}
-          >
-            🗑
-          </button>
-        </div>
-      </div>
-
-      <table className="levels">
+      <table className="levels" ref={tableRef}>
         <thead>
           <tr>
             <th>#</th>
             <th>Prof. finale (m)</th>
             <th>Durée (min)</th>
-            <th>Vitesse</th>
+            <th title="Vitesse du trajet (m/min)">Vitesse (m/min)</th>
+            <th title="Temps écoulé à la fin du segment">Fin</th>
             <th aria-label="Supprimer" />
           </tr>
         </thead>
         <tbody>
-          <tr className="start-row" title="Départ en surface (non modifiable)">
-            <td>0</td>
-            <td>
-              <input type="number" value={0} disabled aria-label="Profondeur du segment 0 (surface)" />
-            </td>
-            <td>
-              <input type="number" value={0} disabled aria-label="Durée du segment 0" />
-            </td>
-            <td className="speed-cell">—</td>
-            <td />
-          </tr>
           {profile.map((sg, i) => {
             const v = segmentSpeed(startDepths[i], sg)
-            const fast = -v > maxAscentRate + 1e-9
+            const fast = -v > maxAscentRate + EPS
+            const delta = sg.depth - startDepths[i]
             return (
               <tr key={i}>
                 <td>{i + 1}</td>
                 <td>
-                  <input
-                    type="number"
-                    inputMode="decimal"
+                  <NumField
+                    value={sg.depth}
                     min={0}
                     max={100}
-                    step={0.1}
-                    value={sg.depth}
-                    aria-label={`Profondeur à la fin du segment ${i + 1}`}
-                    onChange={(e) => update(i, { depth: clamp(parseFloat(e.target.value), 0, 100) })}
+                    ariaLabel={`Profondeur à la fin du segment ${i + 1}`}
+                    onFocus={() => (snapshot.current = profile.map((x) => ({ ...x })))}
+                    onChange={(d) => setDepth(i, d)}
+                    onEnter={onEnter}
                   />
                 </td>
                 <td>
-                  <input
-                    type="number"
-                    inputMode="decimal"
+                  <NumField
+                    value={sg.duration}
                     min={0.1}
                     max={300}
-                    step={0.1}
-                    value={sg.duration}
-                    aria-label={`Durée du segment ${i + 1}`}
-                    onChange={(e) => update(i, { duration: clamp(parseFloat(e.target.value), 0.1, 300) })}
+                    ariaLabel={`Durée du segment ${i + 1}`}
+                    onChange={(d) => update(i, { duration: d })}
+                    onEnter={onEnter}
                   />
                 </td>
                 <td className={`speed-cell ${fast ? 'speed-bad' : ''}`}>
-                  {Math.abs(v) < 1e-9 ? (
+                  {Math.abs(delta) < EPS ? (
                     <span title="Profondeur constante">= 0</span>
-                  ) : v > 0 ? (
-                    <span title="Descente (m/min)">↓ {v.toFixed(1)}</span>
                   ) : (
-                    <span title={fast ? 'Remontée trop rapide (m/min)' : 'Remontée (m/min)'}>
-                      ↑ {(-v).toFixed(1)}
-                      {fast ? ' ⚠' : ''}
+                    <span className="speed-edit">
+                      <span aria-hidden="true">{v > 0 ? '↓' : '↑'}</span>
+                      <NumField
+                        value={Math.abs(v)}
+                        min={0.5}
+                        max={100}
+                        ariaLabel={`Vitesse de ${v > 0 ? 'descente' : 'remontée'} du segment ${i + 1} (m/min)`}
+                        title={fast ? 'Remontée trop rapide (m/min)' : v > 0 ? 'Descente (m/min)' : 'Remontée (m/min)'}
+                        onChange={(sp) => update(i, { duration: travelTime(delta, sp) })}
+                        onEnter={onEnter}
+                      />
                     </span>
                   )}
                 </td>
+                <td className="end-cell">{fmtMinSec(ends[i])}</td>
                 <td>
                   <button
                     className="icon-btn"
@@ -172,7 +154,7 @@ export function ProfileEditor({ profile, onChange, onScenarioLoad, mod, maxAscen
         </tbody>
       </table>
       <div className="profile-actions">
-        <button className="btn" onClick={() => onChange([...profile, { depth: lastDepth, duration: 5 }])}>
+        <button className="btn" onClick={addSegment}>
           + Ajouter un segment
         </button>
         <button className="btn" onClick={() => setSaveOpen(true)}>
@@ -194,12 +176,11 @@ export function ProfileEditor({ profile, onChange, onScenarioLoad, mod, maxAscen
 
       <SaveScenarioDialog
         open={saveOpen}
-        initialTitle={selected.startsWith(DEMO) ? selected.slice(DEMO.length) : selected}
+        initialTitle={scenarioTitle(selected)}
         scenarios={scenarios}
         onCancel={() => setSaveOpen(false)}
         onSave={(title) => {
-          save(title, profile)
-          setSelected(title)
+          onSave(title)
           setSaveOpen(false)
         }}
       />
@@ -252,13 +233,13 @@ function SaveScenarioDialog({ open, initialTitle, scenarios, onCancel, onSave }:
         }}
       >
         <div className="modal-head">
-          <h2 id="save-title">Mémoriser le scénario</h2>
+          <h2 id="save-title">Mémoriser le profil</h2>
           <button type="button" className="icon-btn" onClick={onCancel} aria-label="Fermer">
             ✕
           </button>
         </div>
         <label className="field">
-          <span>Titre du scénario</span>
+          <span>Titre du profil</span>
           <input
             type="text"
             value={title}
@@ -268,7 +249,7 @@ function SaveScenarioDialog({ open, initialTitle, scenarios, onCancel, onSave }:
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
-        {exists && <p className="hint">Un scénario porte déjà ce titre : il sera remplacé.</p>}
+        {exists && <p className="hint">Un profil porte déjà ce titre : il sera remplacé.</p>}
         <div className="modal-actions">
           <button type="button" className="btn" onClick={onCancel}>
             Annuler

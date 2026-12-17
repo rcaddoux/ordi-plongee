@@ -59,25 +59,41 @@ export function UserGuide({ open, section, onClose }: Props) {
           <summary>1. Décrire la plongée (profil)</summary>
           <p>
             Le profil se saisit segment par segment dans l'onglet <b>Segments</b> du pavé <b>Profil de plongée</b>
-            (l'onglet <b>Remontée</b> affiche le protocole de remontée, voir la section 5). On part toujours de la
-            surface (ligne 0, non modifiable). Chaque segment indique :
+            (l'onglet <b>Remontée</b> affiche le protocole de remontée, voir la section 5). La plongée part toujours
+            de la surface : le segment 1 commence à 0 m. Chaque segment indique :
           </p>
           <ul>
             <li>
               <b>Prof. finale</b> : la profondeur atteinte à la fin du segment (0 à 100 m) ;
             </li>
             <li>
-              <b>Durée</b> : le temps mis pour l'atteindre (en minutes, décimales acceptées).
+              <b>Durée</b> : le temps mis pour l'atteindre (en minutes, décimales acceptées) ;
+            </li>
+            <li>
+              <b>Vitesse</b> : pour une descente (↓) ou une remontée (↑), la vitesse du trajet en m/min ;
+            </li>
+            <li>
+              <b>Fin</b> : le temps écoulé depuis la mise à l'eau à la fin du segment (min:s), le même que sur la barre
+              de lecture.
             </li>
           </ul>
           <p>
             Selon la profondeur du segment précédent, le segment est une descente (↓), un séjour à profondeur constante
-            (= 0) ou une remontée (↑). La colonne <b>Vitesse</b> est calculée automatiquement. Elle passe en rouge
-            avec ⚠ si une remontée dépasse la vitesse maximale réglée.
+            (= 0) ou une remontée (↑). <b>Durée et vitesse sont liées</b> : modifiez l'une, l'autre se recalcule.
+            Quand vous changez la profondeur d'un trajet, sa vitesse est conservée et sa durée recalculée ; un séjour
+            qui devient un trajet prend une vitesse par défaut (20 m/min en descente, 10 m/min en remontée, ou la
+            vitesse maximale réglée si elle est plus faible). Le trajet suivant garde aussi sa vitesse. La vitesse passe
+            en rouge si une remontée dépasse la vitesse maximale réglée, et un avertissement s'affiche sous le tableau.
           </p>
           <p>
-            Exemple : « 40 m en 2 min » puis « 40 m en 23 min » décrivent une descente à 20 m/min suivie de 23 min au
-            fond à 40 m.
+            <b>Au clavier</b> : <b>Entrée</b> passe au champ suivant (Maj+Entrée : précédent) et, sur le dernier champ,
+            ajoute un segment ; les flèches <b>↑ / ↓</b> ajustent la valeur d'une unité (avec Maj : d'un dixième). Le
+            contenu d'un champ est sélectionné quand on y entre, et la virgule comme le point sont acceptés. Sur
+            mobile, le pavé numérique s'affiche et les champs sont agrandis.
+          </p>
+          <p>
+            Exemple : « 40 m en 2 min » (vitesse ↓ 20) puis « 40 m en 23 min » décrivent une descente à 20 m/min
+            suivie de 23 min au fond à 40 m ; le fond se termine à 25:00.
           </p>
           <p>
             <b>Inutile de saisir la remontée</b> : si le dernier segment ne se termine pas en surface, l'ordinateur
@@ -91,15 +107,18 @@ export function UserGuide({ open, section, onClose }: Props) {
         </details>
 
         <details>
-          <summary>2. Mémoriser et recharger des scénarios</summary>
+          <summary>2. Mémoriser et recharger des profils</summary>
           <p>
-            <b>Mémoriser</b> enregistre le profil courant sous un titre (par exemple « Épave 30 m avec paliers »). Si
-            ce titre existe déjà, le scénario est remplacé. Le menu déroulant <b>Scénarios mémorisés</b> recharge un
-            profil et ramène la plongée à son début, et 🗑 supprime le scénario sélectionné. Seul le profil est mémorisé : les réglages de l'ordinateur
-            restent ceux en cours.
+            <b>Mémoriser</b>, sous le tableau des segments, enregistre le profil courant sous un titre (par exemple
+            « Épave 30 m avec paliers »). Si ce titre existe déjà, le profil mémorisé est remplacé. Le bouton
+            rond <b>Ouvrir un profil</b> (icône dossier), à côté du bouton lecture sous l'écran de l'ordinateur, ouvre
+            la liste des profils : démonstrations puis profils mémorisés, chacun avec une vignette de sa courbe. Un
+            clic sur un profil le charge et ramène la plongée à son début. Dans la liste, l'icône corbeille au bout de la ligne d'un profil
+            mémorisé le supprime, après confirmation (au clavier : touche Suppr). Seul le profil est mémorisé : les
+            réglages de l'ordinateur restent ceux en cours.
           </p>
           <p>
-            Le menu propose aussi des <b>démonstrations</b>, toujours disponibles et non supprimables. Les durées
+            La liste propose aussi des <b>démonstrations</b>, toujours disponibles et non supprimables. Les durées
             annoncées sont des temps de fond, descente à 20 m/min comprise. Quand un profil s'arrête en profondeur,
             l'ordinateur effectue la fin de la remontée.
           </p>
@@ -135,8 +154,8 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li>Le curseur permet de se placer à n'importe quel instant.</li>
             <li>
-              Les boutons <b>⏮</b> et <b>▶ / ❚❚</b> sont aussi présents sous l'écran de l'ordinateur, suivis d'un{' '}
-              <b>mini profil</b> de la plongée : la partie déjà parcourue est en bleu et un trait marque l'instant
+              Les boutons <b>⏮</b> et <b>▶ / ❚❚</b> sont aussi présents sous l'écran de l'ordinateur, suivis du
+              bouton <b>Ouvrir un profil</b> et d'un <b>mini profil</b> de la plongée : la partie déjà parcourue est en bleu et un trait marque l'instant
               courant. Un clic dans le mini profil place le curseur à cet instant.
             </li>
             <li>
@@ -529,7 +548,8 @@ export function UserGuide({ open, section, onClose }: Props) {
             <li>
               Le mode surface affiche l'<b>intervalle de surface</b> et le temps d'<b>interdiction de vol</b> (« no
               fly ») : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou une
-              infraction (recommandations DAN).
+              infraction (recommandations DAN). L'indication NO FLY n'apparaît que lorsqu'une interdiction de vol est
+              en cours.
             </li>
           </ul>
         </details>

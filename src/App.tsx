@@ -19,6 +19,9 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { TimeControls } from './components/TimeControls'
 import { UserGuide } from './components/UserGuide'
 import { HelpContext } from './components/helpContext'
+import { ScenarioPicker } from './components/ScenarioPicker'
+import { scenarioProfile } from './components/scenarioValue'
+import { useScenarios } from './hooks/useScenarios'
 import '@fontsource/dotgothic16/latin-400.css'
 import './App.css'
 
@@ -98,6 +101,9 @@ export default function App() {
   // Pavé « Profil de plongée » : repliable, toujours ouvert au chargement (y compris sur mobile)
   const [profileCollapsed, setProfileCollapsed] = useState(false)
   // Onglet du pavé « Profil de plongée » : saisie des segments ou protocole de remontée
+  // Scénarios mémorisés : menu sur le boîtier de l'ordinateur, mémorisation depuis le pavé « Profil de plongée »
+  const { scenarios, save: saveScenario, remove: removeScenario } = useScenarios()
+  const [selectedScenario, setSelectedScenario] = useState('')
   const [profileTab, setProfileTab] = useState<'segments' | 'ascent'>('segments')
   // Horloge simulée : la mise à l'eau a lieu à l'heure d'ouverture de la page
   const [clockStart] = useState(() => {
@@ -154,6 +160,26 @@ export default function App() {
     }
   }, [playing, speed, dive.totalTime])
 
+  const picker = (
+    <ScenarioPicker
+      scenarios={scenarios}
+      selected={selectedScenario}
+      onSelect={(v) => {
+        setSelectedScenario(v)
+        const p = scenarioProfile(v, scenarios)
+        if (p) {
+          // Nouveau scénario : la plongée revient au début
+          setProfile(p)
+          setPlaying(false)
+          setT(0)
+        }
+      }}
+      onDelete={(title) => {
+        removeScenario(title)
+        setSelectedScenario('')
+      }}
+    />
+  )
   return (
     <HelpContext.Provider value={openGuide}>
     <div className="app">
@@ -203,6 +229,7 @@ export default function App() {
               if (!sound) unlockAudio()
               setSound(!sound)
             }}
+            profileButton={picker}
           />
           <section className="panel">
             <PanelTitle level="h2" help="guide-profil" collapsed={profileCollapsed} onToggle={() => setProfileCollapsed((c) => !c)}>
@@ -240,10 +267,11 @@ export default function App() {
                     <ProfileEditor
                       profile={profile}
                       onChange={setProfile}
-                      onScenarioLoad={() => {
-                        // Nouveau scénario : la plongée revient au début
-                        setPlaying(false)
-                        setT(0)
+                      scenarios={scenarios}
+                      selected={selectedScenario}
+                      onSave={(title) => {
+                        saveScenario(title, profile)
+                        setSelectedScenario(title)
                       }}
                       mod={maxOperatingDepth(eff)}
                       maxAscentRate={eff.ascentRate}

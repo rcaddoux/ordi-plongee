@@ -156,7 +156,7 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
       </div>
       <label className="check">
         <input type="checkbox" checked={s.safetyStop} onChange={(e) => set('safetyStop', e.target.checked)} />
-        Palier de sécurité {s.safetyStopTime} min à {s.lastStopDepth} m (profondeur du dernier palier) (y compris pendant une remontée avec paliers)
+        Palier de sécurité de {s.safetyStopTime} min
       </label>
       <button className="btn btn-ghost" onClick={() => { onChange(DEFAULT_SETTINGS); onRecPreset('P1') }}>
         Réinitialiser les réglages

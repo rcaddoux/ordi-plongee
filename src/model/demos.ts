@@ -22,11 +22,9 @@ const FAST = 27
  * Quand le profil saisi s'arrête en profondeur, l'ordinateur calcule et effectue la fin de la remontée.
  */
 export const DEMO_SCENARIOS: DemoScenario[] = [
-  { title: "40' / 15m", profile: seg(dive(40, 15)) },
   { title: "45' / 20m", profile: seg(dive(45, 20)) },
   { title: "15' / 40m", profile: seg(dive(15, 40)) },
   { title: "13' / 50m", profile: seg(dive(13, 50)) },
-  { title: "10' / 60m", profile: seg(dive(10, 60)) },
   {
     // 40 → 35 m à 10 m/min, puis 35 → 15 m à 27 m/min ; l'ordinateur gère ensuite la remontée
     title: "15' / 40m - Alarme de vitesse",

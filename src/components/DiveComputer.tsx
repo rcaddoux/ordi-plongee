@@ -43,7 +43,7 @@ interface Props {
   /** Alarmes sonores activées */
   sound: boolean
   onToggleSound: () => void
-  /** Bouton « Ouvrir un profil » du boîtier, après lecture / pause */
+  /** Bouton « Charger un profil » du boîtier, après lecture / pause */
   profileButton?: ReactNode
 }
 

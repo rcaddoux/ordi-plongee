@@ -26,14 +26,14 @@ npx vitest run   # tests du moteur de calcul
 
 - Profil défini segment par segment (profondeur finale + durée ou vitesse, liées) : descentes, paliers et remontées, avec le temps cumulé à la fin de chaque segment et une alerte si une remontée dépasse la vitesse maximale. Changer une profondeur conserve la vitesse des trajets ; saisie au clavier (Entrée pour avancer, ↑ / ↓ pour ajuster, virgule acceptée).
 - Après le dernier segment saisi, si le plongeur n'est pas en surface, l'ordinateur calcule la remontée et les paliers.
-- Profils mémorisés : un profil peut être mémorisé sous un titre (bouton « Mémoriser ») et rechargé avec le bouton « Ouvrir un profil » du boîtier de l'ordinateur (à côté de lecture), dont la liste illustrée de vignettes propose aussi huit démonstrations intégrées (`src/model/demos.ts`) ; une corbeille sur chaque ligne supprime un profil mémorisé, après confirmation dans une fenêtre modale.
+- Profils mémorisés : un profil peut être mémorisé sous un titre (bouton « Mémoriser ») et rechargé avec le bouton « Charger un profil » du boîtier de l'ordinateur (à côté de lecture), dont la liste illustrée de vignettes propose aussi six démonstrations intégrées (`src/model/demos.ts`) ; une corbeille sur chaque ligne supprime un profil mémorisé, après confirmation dans une fenêtre modale.
 - Lecture animée ou curseur temporel : l'écran affiche la profondeur, la durée, le NDL, le palier en cours, la DTR, le plafond, le GF de surface, le GF99 et la ppO₂.
 - Onglet « Remontée » du pavé « Profil de plongée » (à côté de l'onglet « Segments ») : protocole de remontée calculé à la fin du profil saisi, avec la DTR ; l'étiquette de l'onglet le résume (« DTR 34' », « sans palier », « SOS »…).
 - Réglages de l’ordinateur dans une fenêtre modale, ouverte par l’engrenage en haut à droite de l’ordinateur.
 - Alarmes visuelles (cadre et valeur en cause qui clignotent) et sonores (Web Audio, un son par alarme, pendant la lecture ; bouton 🔊 pour les couper).
 - Pavés graphiques et pavé « Profil de plongée » repliables individuellement (clic sur le titre) ; les graphiques sont repliés par défaut sur mobile, le profil est toujours ouvert au chargement.
 - Température de l’eau affichée (profil fictif : 22 °C jusqu’à 22 m, thermocline, puis lente baisse) ; MOD affichée en Loisir au nitrox.
-- Boutons retour au début, lecture / pause et « Ouvrir un profil » sous l’écran de l’ordinateur, avec un mini profil de la plongée (progression, clic pour se placer).
+- Boutons retour au début, lecture / pause et « Charger un profil » sous l’écran de l’ordinateur, avec un mini profil de la plongée (progression, clic pour se placer).
 - Deux habillages de l’écran, couleur ou monochrome (cristaux liquides), à basculer avec le bouton ◐ ; le choix est mémorisé.
 - Graphique de la charge en azote des 16 compartiments (pression en bar, % de la M-value en surface, ou tableau).
 - Graphique de la charge en azote des 16 compartiments au cours du temps, avec la ppN₂ inspirée.

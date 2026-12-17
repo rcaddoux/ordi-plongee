@@ -111,8 +111,8 @@ export function UserGuide({ open, section, onClose }: Props) {
           <p>
             <b>Mémoriser</b>, sous le tableau des segments, enregistre le profil courant sous un titre (par exemple
             « Épave 30 m avec paliers »). Si ce titre existe déjà, le profil mémorisé est remplacé. Le bouton
-            rond <b>Ouvrir un profil</b> (icône dossier), à côté du bouton lecture sous l'écran de l'ordinateur, ouvre
-            la liste des profils : démonstrations puis profils mémorisés, chacun avec une vignette de sa courbe. Un
+            rond <b>Charger un profil</b> (⏏, comme sur un magnétoscope), à côté du bouton lecture sous l'écran de l'ordinateur, ouvre
+            la liste des profils : démonstrations puis profils mémorisés, chacun avec une vignette de sa courbe (sur mobile, dans une fenêtre en plein écran). Un
             clic sur un profil le charge et ramène la plongée à son début. Dans la liste, l'icône corbeille au bout de la ligne d'un profil
             mémorisé le supprime, après confirmation (au clavier : touche Suppr). Seul le profil est mémorisé : les
             réglages de l'ordinateur restent ceux en cours.
@@ -124,7 +124,7 @@ export function UserGuide({ open, section, onClose }: Props) {
           </p>
           <ul>
             <li>
-              <b>40' / 15m</b>, <b>45' / 20m</b>, <b>15' / 40m</b>, <b>13' / 50m</b> et <b>10' / 60m</b> : plongées
+              <b>45' / 20m</b>, <b>15' / 40m</b> et <b>13' / 50m</b> : plongées
               de plus en plus profondes, de la plongée sans palier à la plongée avec plusieurs paliers.
             </li>
             <li>
@@ -155,7 +155,7 @@ export function UserGuide({ open, section, onClose }: Props) {
             <li>Le curseur permet de se placer à n'importe quel instant.</li>
             <li>
               Les boutons <b>⏮</b> et <b>▶ / ❚❚</b> sont aussi présents sous l'écran de l'ordinateur, suivis du
-              bouton <b>Ouvrir un profil</b> et d'un <b>mini profil</b> de la plongée : la partie déjà parcourue est en bleu et un trait marque l'instant
+              bouton <b>Charger un profil</b> et d'un <b>mini profil</b> de la plongée : la partie déjà parcourue est en bleu et un trait marque l'instant
               courant. Un clic dans le mini profil place le curseur à cet instant.
             </li>
             <li>

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Scenario } from '../hooks/useScenarios'
 import { DEMO_SCENARIOS } from '../model/demos'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DEMO } from './scenarioValue'
 import { ProfileThumb } from './ProfileThumb'
+import { useMediaQuery } from './useMediaQuery'
 import type { ProfileSegment } from '../model/dive'
 
 interface Props {
@@ -22,18 +23,21 @@ function TrashIcon() {
   )
 }
 
-function OpenIcon() {
+/** Icône « charger » façon magnétoscope (éjection / chargement de cassette : ⏏) */
+function LoadIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 14l1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H18a2 2 0 0 1 2 2v2" />
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor">
+      <path d="M12 3.5 21 14H3z" />
+      <rect x="3" y="17" width="18" height="3.5" rx="0.5" />
     </svg>
   )
 }
 
 /**
- * Bouton « Ouvrir un profil » du boîtier (même style que lecture / pause) et sa liste des profils
+ * Bouton « Charger un profil » (⏏) du boîtier (même style que lecture / pause) et sa liste des profils
  * (démonstrations et profils mémorisés, avec vignette). Liste sur mesure : chaque profil mémorisé a sa corbeille, avec confirmation dans une fenêtre modale.
  * Clavier : ↑ / ↓ pour parcourir, Entrée pour charger, Suppr pour supprimer, Échap pour fermer.
+ * Sur mobile, la liste s'ouvre dans une fenêtre en plein écran (défilement fiable au doigt, fermeture par ✕).
  */
 export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Props) {
   const [open, setOpen] = useState(false)
@@ -41,24 +45,63 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
   const rootRef = useRef<HTMLDivElement>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  // Fermeture au clic en dehors
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const mobile = useMediaQuery('(max-width: 820px)')
+
+  // Mobile : la liste est une fenêtre modale en plein écran
   useEffect(() => {
-    if (!open) return
+    const d = dialogRef.current
+    if (!d) return
+    if (open && mobile && !d.open) d.showModal()
+    if ((!open || !mobile) && d.open) d.close()
+  }, [open, mobile])
+
+  // Ordinateur : fermeture au clic en dehors de la liste déroulante
+  useEffect(() => {
+    if (!open || mobile) return
     const onDown = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', onDown)
     return () => document.removeEventListener('pointerdown', onDown)
-  }, [open])
+  }, [open, mobile])
 
   // À l'ouverture : focus sur le profil choisi (ou le premier)
   useEffect(() => {
     if (!open) return
     const items = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('.picker-item') ?? [])]
     ;(items.find((b) => b.dataset.value === selected) ?? items[0])?.focus()
-  }, [open, selected])
+  }, [open, selected, mobile])
 
   /** Fermeture au clavier (Échap) : le focus revient sur le bouton */
+  // Ordinateur : la liste s'ouvre en dessous ou au-dessus du boîtier, du côté où elle a le plus de place
+  const POP_MAX = 440
+  const GAP = 10
+  const [place, setPlace] = useState<{ up: boolean; maxH: number }>({ up: false, maxH: POP_MAX })
+  useLayoutEffect(() => {
+    if (!open || mobile) return
+    const update = () => {
+      const ctrl = btnRef.current?.closest('.computer-controls')
+      const list = listRef.current
+      if (!ctrl || !list) return
+      const r = ctrl.getBoundingClientRect()
+      // Place disponible pour la zone qui défile : écart, cadre et marge intérieure de l'enveloppe, marge d'écran
+      const chrome = GAP + 10 + 8
+      const below = window.innerHeight - r.bottom - chrome
+      const above = r.top - chrome
+      const want = Math.min(POP_MAX, list.scrollHeight)
+      const up = below < want && above > below
+      setPlace({ up, maxH: Math.max(120, Math.min(want, up ? above : below)) })
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, { passive: true })
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update)
+    }
+  }, [open, mobile, scenarios.length])
+
   const close = () => {
     setOpen(false)
     btnRef.current?.focus()
@@ -119,6 +162,19 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
     </li>
   )
 
+  const list = (
+    <>
+      <div className="picker-group">Démonstrations</div>
+      <ul>{DEMO_SCENARIOS.map((sc) => item(DEMO + sc.title, sc.title, sc.profile, false))}</ul>
+      <div className="picker-group">Mes profils</div>
+      {scenarios.length > 0 ? (
+        <ul>{scenarios.map((sc) => item(sc.title, sc.title, sc.profile, true))}</ul>
+      ) : (
+        <p className="picker-empty">Aucun profil mémorisé : utilisez « Mémoriser » sous le tableau des segments.</p>
+      )}
+    </>
+  )
+
   return (
     <div className="computer-scenarios" ref={rootRef}>
       <button
@@ -127,8 +183,8 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
         className="hw-btn"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label="Ouvrir un profil"
-        title="Ouvrir un profil"
+        aria-label="Charger un profil"
+        title="Charger un profil"
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !open) {
@@ -137,20 +193,34 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
           }
         }}
       >
-        <OpenIcon />
+        <LoadIcon />
       </button>
-      {open && (
-        <div className="picker-pop" ref={listRef} onKeyDown={onListKey}>
-          <div className="picker-group">Démonstrations</div>
-          <ul>{DEMO_SCENARIOS.map((sc) => item(DEMO + sc.title, sc.title, sc.profile, false))}</ul>
-          <div className="picker-group">Mes profils</div>
-          {scenarios.length > 0 ? (
-            <ul>{scenarios.map((sc) => item(sc.title, sc.title, sc.profile, true))}</ul>
-          ) : (
-            <p className="picker-empty">Aucun profil mémorisé : utilisez « Mémoriser » sous le tableau des segments.</p>
-          )}
+      {open && !mobile && (
+        // Enveloppe arrondie qui rogne son contenu ; la zone qui défile est en retrait des bords
+        <div className={`picker-pop ${place.up ? 'picker-up' : ''}`} onKeyDown={onListKey}>
+          <div className="picker-scroll" ref={listRef} style={{ maxHeight: place.maxH }}>
+            {list}
+          </div>
         </div>
       )}
+      <dialog
+        ref={dialogRef}
+        className="modal modal-picker"
+        aria-labelledby="picker-title"
+        onClose={() => setOpen(false)}
+      >
+        <div className="modal-head">
+          <h2 id="picker-title">Charger un profil</h2>
+          <button type="button" className="icon-btn" onClick={close} aria-label="Fermer">
+            ✕
+          </button>
+        </div>
+        {open && mobile && (
+          <div className="picker-sheet" ref={listRef} onKeyDown={onListKey}>
+            {list}
+          </div>
+        )}
+      </dialog>
       <ConfirmDialog
         open={toDelete !== null}
         title="Supprimer le profil"

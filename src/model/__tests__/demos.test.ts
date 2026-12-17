@@ -29,7 +29,7 @@ describe('scénarios de démonstration', () => {
     }
   })
 
-  test.each(["40' / 15m", "45' / 20m", "15' / 40m", "13' / 50m", "10' / 60m"])('%s : aucune alarme', (title) => {
+  test.each(["45' / 20m", "15' / 40m", "13' / 50m"])('%s : aucune alarme', (title) => {
     const { dive, fast, stop } = alarms(title)
     expect(dive.sosTime).toBeNull()
     expect(fast || stop).toBe(false)

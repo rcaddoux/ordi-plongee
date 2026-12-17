@@ -110,7 +110,7 @@ export function UserGuide({ open, section, onClose }: Props) {
           </p>
           <p>
             Le bouton <b>+ Ajouter un segment</b> crée un nouveau segment à la dernière profondeur saisie ; ✕ supprime
-            un segment. La page s'ouvre toujours sans profil : pour retrouver un profil d'une visite à l'autre,
+            un segment et <b>Effacer</b> les supprime tous (la plongée redevient vide). La page s'ouvre toujours sans profil (le pavé « Visualisation de la plongée » invite alors à en définir ou en charger un) : pour retrouver un profil d'une visite à l'autre,
             mémorisez-le (voir la section 2). Les réglages de l'ordinateur, eux, sont conservés dans le navigateur.
           </p>
           <h4 id="guide-dessin">Dessiner le profil</h4>

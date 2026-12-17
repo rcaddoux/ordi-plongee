@@ -15,9 +15,9 @@ npx vitest run   # tests du moteur de calcul
 ## Fonctionnalités
 
 **Profil de plongée**
-- La page s'ouvre sans profil (seuls les réglages sont conservés d'une visite à l'autre) ; les profils mémorisés et les démonstrations se chargent avec le bouton ⏏.
+- La page s'ouvre sans profil, avec une invitation à en définir ou en charger un dans « Visualisation de la plongée » (seuls les réglages sont conservés d'une visite à l'autre) ; les profils mémorisés et les démonstrations se chargent avec le bouton ⏏.
 - Onglet « Dessin » (par défaut) : profil tracé à main levée (souris, doigt, stylet) et converti en segments (`src/model/sketch.ts`) ; sommets déplaçables, ajoutés d'un clic sur le tracé, supprimés d'un double-clic (ou double appui), ajustables au clavier ; profil utilisable ou mémorisable directement.
-- Onglet « Segments » : saisie segment par segment (profondeur finale, durée ou vitesse liées), temps cumulé, alerte de vitesse de remontée ; saisie au clavier possible.
+- Onglet « Segments » : saisie segment par segment (profondeur finale, durée ou vitesse liées), temps cumulé, alerte de vitesse de remontée ; saisie au clavier possible ; bouton « Effacer » pour tout supprimer.
 - Si le profil ne finit pas en surface, l'ordinateur calcule et effectue la remontée. L'onglet « Remontée » détaille ce protocole et la DTR.
 - Profils mémorisés et sept démonstrations (`src/model/demos.ts`), chargés depuis le bouton ⏏ du boîtier.
 

@@ -30,6 +30,8 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
   const [showRef, setShowRef] = useState(true)
   const dragging = useRef(false)
   const ref = showRef ? reference : null
+  /** Aucun profil défini : le graphique laisse place à une invitation */
+  const empty = dive.maxDepth <= 0
 
   const W = Math.max(280, width)
   const iw = W - M.left - M.right
@@ -124,7 +126,7 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
         <PanelTitle collapsed={collapsed} onToggle={toggle} help="guide-visualisation">Visualisation de la plongée</PanelTitle>
-        {!collapsed && (
+        {!collapsed && !empty && (
         <div className="legend">
           <span className="legend-item">
             <i className="sw sw-line" style={{ background: 'var(--series-1)' }} /> {reference ? 'Profil réel' : 'Profondeur'}
@@ -151,7 +153,16 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
         </div>
         )}
       </div>
-      {!collapsed && (
+      {!collapsed && empty && (
+        <div className="chart-empty" style={{ minHeight: H }}>
+          <p className="chart-empty-title">Aucun profil de plongée</p>
+          <p>
+            Dessinez le profil ou saisissez ses segments dans le pavé « Profil de plongée », ou chargez un profil
+            mémorisé ou une démonstration avec le bouton ⏏ de l'ordinateur.
+          </p>
+        </div>
+      )}
+      {!collapsed && !empty && (
         <>
       <svg
         width={W}
@@ -244,7 +255,7 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
       )}
         </>
       )}
-      {children}
+      {!empty && children}
     </div>
   )
 }

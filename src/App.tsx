@@ -70,7 +70,7 @@ function load(): Saved {
 }
 
 export default function App() {
-  const initial = useMemo(load, [])
+  const initial = useMemo(() => load(), [])
   const [profile, setProfile] = useState<ProfileSegment[]>([])
   const [settings, setSettings] = useState<Settings>(initial.settings)
   const [mode, setMode] = useState<DisplayMode>(() => {
@@ -291,6 +291,13 @@ export default function App() {
                       }}
                       mod={maxOperatingDepth(eff)}
                       maxAscentRate={eff.ascentRate}
+                      onClear={() => {
+                        // Plus aucun segment : retour à une plongée vide, lecture au début
+                        setProfile([])
+                        setSelectedScenario('')
+                        setPlaying(false)
+                        setT(0)
+                      }}
                     />
                   </div>
                 ) : profileTab === 'sketch' ? (

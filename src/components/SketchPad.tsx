@@ -30,7 +30,8 @@ interface Props {
 
 const DEPTHS = [20, 30, 40, 50, 60, 80]
 const TIMES = [30, 45, 60, 90, 120]
-const M = { top: 10, right: 12, bottom: 24, left: 38 }
+// Marges minimales : les graduations sont écrites à l'intérieur de la zone de dessin
+const M = { top: 1, right: 1, bottom: 1, left: 1 }
 /** Rayon de saisie d'un sommet (px) : plus large au doigt */
 const HIT = { mouse: 12, touch: 24, mouseLine: 7, touchLine: 14 }
 /** Délai maximal entre deux appuis pour un double appui (ms) */
@@ -99,6 +100,8 @@ export function SketchPad({
   const H = height
   const iw = W - M.left - M.right
   const ih = H - M.top - M.bottom
+  const depthTicks = niceTicks(maxDepth, 5)
+  const timeTicks = niceTicks(maxTime, Math.max(3, Math.floor(iw / 60)))
   const x = (t: number) => M.left + (t / maxTime) * iw
   const y = (d: number) => M.top + (d / maxDepth) * ih
 
@@ -294,17 +297,11 @@ export function SketchPad({
           }}
         >
           <rect x={M.left} y={M.top} width={iw} height={ih} className="sketch-bg" />
-          {niceTicks(maxDepth, 5).map((d) => (
-            <g key={`d${d}`}>
-              <line x1={M.left} x2={W - M.right} y1={y(d)} y2={y(d)} className="grid" />
-              <text x={M.left - 6} y={y(d) + 4} textAnchor="end" className="axis-text">{d} m</text>
-            </g>
+          {depthTicks.map((d) => (
+            <line key={`d${d}`} x1={M.left} x2={W - M.right} y1={y(d)} y2={y(d)} className="grid" />
           ))}
-          {niceTicks(maxTime, Math.max(3, Math.floor(iw / 60))).map((m) => (
-            <g key={`t${m}`}>
-              <line x1={x(m)} x2={x(m)} y1={M.top} y2={H - M.bottom} className="grid grid-v" />
-              <text x={x(m)} y={H - 7} textAnchor={m === 0 ? 'start' : x(m) > W - M.right - 14 ? 'end' : 'middle'} className="axis-text">{m}'</text>
-            </g>
+          {timeTicks.map((m) => (
+            <line key={`t${m}`} x1={x(m)} x2={x(m)} y1={M.top} y2={H - M.bottom} className="grid grid-v" />
           ))}
           {stroke.length > 1 && <path d={path(stroke.map((p) => [p.t, p.d]))} className="sketch-stroke" />}
           {gesture?.kind !== 'draw' && work.length > 0 && (
@@ -317,6 +314,22 @@ export function SketchPad({
                   <line key={`f${i}`} x1={x(t0)} y1={y(d0)} x2={x(t)} y2={y(d)} className="sketch-fast" />
                 ) : null
               })}
+            </>
+          )}
+          {/* Graduations écrites dans la zone, au-dessus du tracé (halo) mais sous les sommets */}
+          <g className="sketch-axis">
+            {depthTicks.map((d) => (
+              <text key={`d${d}`} x={M.left + 5} y={d === 0 ? y(d) + 13 : y(d) - 4} className="axis-text">{d} m</text>
+            ))}
+            {timeTicks.filter((m) => m > 0).map((m) => {
+              const edge = x(m) > W - M.right - 14
+              return (
+                <text key={`t${m}`} x={edge ? x(m) - 4 : x(m)} y={H - M.bottom - 6} textAnchor={edge ? 'end' : 'middle'} className="axis-text">{m}'</text>
+              )
+            })}
+          </g>
+          {gesture?.kind !== 'draw' && work.length > 0 && (
+            <>
               {pts.map(([t, d], i) =>
                 i === 0 ? (
                   <circle key={i} cx={x(t)} cy={y(d)} r={3} className="sketch-vertex sketch-vertex-fixed" />

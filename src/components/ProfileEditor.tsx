@@ -20,13 +20,15 @@ interface Props {
   mod: number
   /** Vitesse de remontée maximale (m/min) */
   maxAscentRate: number
+  /** Supprime tous les segments */
+  onClear: () => void
 }
 
 /** Vitesse de descente par défaut (m/min) d'un segment qui devient une descente */
 const DEFAULT_DESCENT_RATE = 20
 const EPS = 1e-9
 
-export function ProfileEditor({ profile, onChange, scenarios, selected, onSave, mod, maxAscentRate }: Props) {
+export function ProfileEditor({ profile, onChange, scenarios, selected, onSave, mod, maxAscentRate, onClear }: Props) {
   const deepest = Math.max(0, ...profile.map((sg) => sg.depth))
   const update = (i: number, patch: Partial<ProfileSegment>) =>
     onChange(profile.map((sg, j) => (j === i ? { ...sg, ...patch } : sg)))
@@ -155,6 +157,9 @@ export function ProfileEditor({ profile, onChange, scenarios, selected, onSave, 
         </button>
         <button className="btn" onClick={() => setSaveOpen(true)}>
           Mémoriser
+        </button>
+        <button className="btn" disabled={profile.length === 0} onClick={onClear} title="Supprimer tous les segments">
+          Effacer
         </button>
       </div>
 

@@ -22,7 +22,10 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
           l’ordinateur continue à calculer la désaturation, mais le risque d’accident est accru.
         </p>
       )}
-      {!dive.finalPlan && !locked && (
+      {dive.maxDepth <= 0 && (
+        <p className="muted">Aucun profil : dessinez-le dans l’onglet Dessin, saisissez-le dans l’onglet Segments ou chargez-en un avec le bouton ⏏ de l’ordinateur.</p>
+      )}
+      {!dive.finalPlan && !locked && dive.maxDepth > 0 && (
         <p className="muted">Le profil saisi se termine en surface : l’ordinateur n’a pas de remontée à calculer.</p>
       )}
       {dive.finalPlan && !locked && (

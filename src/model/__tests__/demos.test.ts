@@ -59,3 +59,16 @@ describe('scénarios de démonstration', () => {
     expect(loisir("10' / 60m - Paliers non exécutés").sosReason).toBe('ceiling')
   })
 })
+
+describe('profil vide', () => {
+  test("l'ordinateur reste en mode surface d'avant plongée, sans alarme", () => {
+    const dive = buildDive([], s, 'computer', { keepUnfinishedStop: true })
+    for (const t of [0, 1, 5, dive.totalTime]) {
+      const r = readout(dive, t, s)
+      expect(r.phase).toBe('pre')
+      expect(r.ceilingViolation).toBe(false)
+    }
+    expect(dive.finalPlan).toBeNull()
+    expect(dive.sosTime).toBeNull()
+  })
+})

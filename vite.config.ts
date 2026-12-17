@@ -1,10 +1,15 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
+  // Version affichée sur l'écran de l'ordinateur (celle de package.json)
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     // Application installable (PWA) et utilisable hors ligne : tous les fichiers du build sont mis en cache.

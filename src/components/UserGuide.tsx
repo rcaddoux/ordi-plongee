@@ -64,9 +64,11 @@ export function UserGuide({ open, section, onClose }: Props) {
         <details open id="guide-profil">
           <summary>1. Décrire la plongée (profil)</summary>
           <p>
-            Le profil se saisit segment par segment dans l'onglet <b>Segments</b> du pavé <b>Profil de plongée</b>
-            (l'onglet <b>Remontée</b> affiche le protocole de remontée, voir la section 5). La plongée part toujours
-            de la surface : le segment 1 commence à 0 m. Chaque segment indique :
+            Le pavé <b>Profil de plongée</b> a trois onglets : <b>Dessin</b> (ouvert par défaut) pour tracer ou
+            retoucher le profil à la souris ou au doigt (voir « Dessiner le profil » plus bas), <b>Segments</b> pour
+            le saisir segment par segment, et <b>Remontée</b> pour le protocole de remontée (voir la section 5). La
+            plongée part toujours de la surface : le segment 1 commence à 0 m. Dans l'onglet Segments, chaque segment
+            indique :
           </p>
           <ul>
             <li>
@@ -108,15 +110,60 @@ export function UserGuide({ open, section, onClose }: Props) {
           </p>
           <p>
             Le bouton <b>+ Ajouter un segment</b> crée un nouveau segment à la dernière profondeur saisie ; ✕ supprime
-            un segment. Le profil est conservé dans le navigateur d'une visite à l'autre.
+            un segment. La page s'ouvre toujours sans profil : pour retrouver un profil d'une visite à l'autre,
+            mémorisez-le (voir la section 2). Les réglages de l'ordinateur, eux, sont conservés dans le navigateur.
+          </p>
+          <h4 id="guide-dessin">Dessiner le profil</h4>
+          <p>
+            L'onglet <b>Dessin</b> s'ouvre sur une zone vierge, où l'on trace le profil à main levée, à la souris, au doigt ou au stylet : la
+            profondeur vers le bas, le temps vers la droite. Tracez de gauche à droite en partant de la surface. Les
+            menus <b>Prof. max</b> et <b>Durée</b> règlent l'échelle de la zone (changer d'échelle efface le tracé à
+            main levée, pas le profil obtenu). Sur ordinateur, le bouton <b>Agrandir</b> (deux flèches) ouvre la zone en plein écran ; sur
+            mobile, <b>Dessiner le profil</b> l'ouvre directement en plein écran.
+          </p>
+          <p>
+            Pour dessiner, partez d'une zone vide (un appui sur un sommet le déplace). Au lever du doigt ou de la
+            souris, le tracé est converti en segments, affichés en bleu par-dessus :
+          </p>
+          <ul>
+            <li>les petits tremblements sont gommés, seuls les angles du tracé sont gardés ;</li>
+            <li>
+              une portion presque horizontale devient un séjour à profondeur constante, à la profondeur moyenne du
+              tracé ;
+            </li>
+            <li>les profondeurs sont arrondies au mètre et les durées au dixième de minute ;</li>
+            <li>un tracé qui commence en profondeur est précédé d'une descente depuis la surface ;</li>
+            <li>une remontée plus rapide que la vitesse maximale réglée apparaît en rouge.</li>
+          </ul>
+          <p>
+            Sous la zone, un résumé indique le nombre de segments, la durée et la profondeur maximale. Si le tracé
+            s'arrête en profondeur, l'ordinateur gérera la remontée, comme pour un profil saisi. <b>Utiliser ce
+            profil</b> remplace le profil actuel (ses valeurs restent ajustables dans l'onglet <b>Segments</b>) ;
+            <b>Mémoriser</b> l'enregistre sous un titre et l'utilise (voir la section 2) ; <b>Effacer</b> vide la
+            zone sans toucher au profil actuel. Le dessin reste affiché après avoir été utilisé ou mémorisé, pour
+            être retouché ; il est aussi conservé quand on change d'onglet ou qu'on replie le pavé (jusqu'au
+            rechargement de la page).
+          </p>
+          <p>
+            <b>Retoucher le dessin</b> : le profil dessiné s'affiche avec ses sommets (les fins de segments). Faites glisser un sommet pour changer sa
+            profondeur et son heure : les deux segments qui s'y rejoignent sont recalculés, et une étiquette indique
+            la profondeur et l'heure du sommet. Un sommet reste entre ses voisins ; le dernier peut aller plus loin et
+            allonge alors le profil. Pour <b>ajouter un sommet</b>, cliquez (ou appuyez du doigt) sur le tracé
+            entre deux sommets : le segment est coupé en deux à cet endroit, et le nouveau sommet peut être déplacé
+            aussitôt, sans relâcher. À la souris, un « + » indique où il sera ajouté. Pour <b>retirer un
+            sommet</b>, double-cliquez dessus (ou appuyez deux fois rapidement au doigt) : les deux segments
+            voisins n'en font plus qu'un. Au clavier, <b>Tab</b> passe d'un sommet à l'autre, les flèches
+            le déplacent (← → : 0,1 min, ↑ ↓ : 1 m ; avec Maj : 1 min et 5 m), <b>Suppr</b> le supprime et
+            <b>Inser</b> (ou +) ajoute un sommet au milieu du segment suivant.
           </p>
         </details>
 
         <details>
           <summary>2. Mémoriser et recharger des profils</summary>
           <p>
-            <b>Mémoriser</b>, sous le tableau des segments, enregistre le profil courant sous un titre (par exemple
-            « Épave 30 m avec paliers »). Si ce titre existe déjà, le profil mémorisé est remplacé. Le bouton
+            <b>Mémoriser</b>, sous le tableau des segments ou sous la zone de dessin, enregistre le profil sous un
+            titre (par exemple « Épave 30 m avec paliers »). Dans l'onglet Dessin, c'est le profil affiché, dessiné
+            ou retouché, qui est mémorisé et devient le profil courant. Si ce titre existe déjà, le profil mémorisé est remplacé. Le bouton
             rond <b>Charger un profil</b> (⏏, comme sur un magnétoscope), à côté du bouton lecture sous l'écran de l'ordinateur, ouvre
             la liste des profils : démonstrations puis profils mémorisés, chacun avec une vignette de sa courbe (sur mobile, dans une fenêtre en plein écran). Un
             clic sur un profil le charge et ramène la plongée à son début. Dans la liste, l'icône corbeille au bout de la ligne d'un profil
@@ -511,9 +558,8 @@ export function UserGuide({ open, section, onClose }: Props) {
         <details>
           <summary>Alarmes</summary>
           <p>
-            Une alarme est à la fois <b>visuelle</b> et <b>sonore</b>. Le cadre de l'écran clignote (en rouge à
-            l'écran couleur, en noir à l'écran monochrome) et la valeur en cause clignote (en rouge à l'écran
-            couleur). Chaque alarme a son propre son, qui se répète tant qu'elle dure. Le son ne retentit que pendant
+            Une alarme est à la fois <b>visuelle</b> et <b>sonore</b>. La valeur en cause clignote (en rouge à
+            l'écran couleur). Chaque alarme a son propre son, qui se répète tant qu'elle dure. Le son ne retentit que pendant
             la lecture animée (▶), et peut être coupé avec le bouton 🔊.
           </p>
           <ul>
@@ -533,6 +579,13 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
           </ul>
           <p>Si plusieurs alarmes sont actives, la plus grave l'emporte : plafond, puis vitesse, puis ppO₂.</p>
+          <p>
+            <b>Entrée en décompression</b> : quand le NDL est épuisé et qu'un palier devient obligatoire, l'ordinateur
+            émet une seule fois trois séries de trois bips brefs, et l'affichage « PALIER OBLIGATOIRE » clignote trois
+            fois. Ce n'est pas une alarme (rien n'est enfreint), mais un avertissement pour attirer l'attention : la
+            plongée n'est plus sans palier. Il ne se déclenche que pendant la lecture animée, pas en déplaçant le
+            curseur, et n'est pas joué si une alarme de plafond est déjà en cours.
+          </p>
           <p>Le pavé du profil signale aussi à l'avance une remontée trop rapide ou une profondeur au-delà de la MOD.</p>
         </details>
 
@@ -580,7 +633,8 @@ export function UserGuide({ open, section, onClose }: Props) {
               Le mode surface affiche l'<b>intervalle de surface</b> et le temps d'<b>interdiction de vol</b> (« no
               fly ») : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou une
               infraction (recommandations DAN). L'indication NO FLY n'apparaît que lorsqu'une interdiction de vol est
-              en cours.
+              en cours. Avant la plongée, sans intervalle de surface, l'écran affiche à la place le logo, le nom
+              DÉCO·SIM et la version du simulateur.
             </li>
           </ul>
         </details>

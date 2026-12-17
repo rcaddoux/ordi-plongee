@@ -13,6 +13,14 @@ const PATTERNS: Record<AlarmKind, { period: number; beeps: [number, number, numb
   ppo2: { period: 1.6, beeps: [[2200, 0, 0.45]] },
 }
 
+/**
+ * Passage du NDL aux paliers obligatoires : avertissement unique (non répété), trois séries de
+ * trois bips brefs, pour attirer l'attention sans être confondu avec une alarme.
+ */
+const DECO_NOTICE: [number, number, number][] = [0, 0.6, 1.2].flatMap((s) =>
+  [0, 0.13, 0.26].map((b): [number, number, number] => [2300, s + b, 0.07]),
+)
+
 let ctx: AudioContext | null = null
 
 /**
@@ -29,9 +37,18 @@ export function unlockAudio() {
 }
 
 function playPattern(kind: AlarmKind) {
+  playBeeps(PATTERNS[kind].beeps)
+}
+
+/** Joue une fois l'avertissement d'entrée en décompression (palier obligatoire). */
+export function playDecoNotice() {
+  playBeeps(DECO_NOTICE)
+}
+
+function playBeeps(beeps: [number, number, number][]) {
   if (!ctx || ctx.state !== 'running') return
   const now = ctx.currentTime
-  for (const [freq, start, dur] of PATTERNS[kind].beeps) {
+  for (const [freq, start, dur] of beeps) {
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
     osc.type = 'square'

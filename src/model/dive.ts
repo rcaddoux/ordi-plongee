@@ -354,8 +354,9 @@ export interface ComputerReadout {
 export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
   const state = stateAt(dive, t, s)
   const seg = dive.segments[state.segIndex]
+  // Sans immersion (profil vide ou resté en surface), l'ordinateur reste en mode surface d'avant plongée
   const phase: ComputerReadout['phase'] =
-    state.t <= 0
+    state.t <= 0 || dive.maxDepth <= 0
       ? 'pre'
       : dive.endTime !== null && state.t >= dive.endTime + SURFACE_MODE_DELAY - 1e-9
         ? 'surface'

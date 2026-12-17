@@ -8,8 +8,9 @@ import { ProfileChart } from './components/ProfileChart'
 import { TissueChart } from './components/TissueChart'
 import { TissueTimeChart } from './components/TissueTimeChart'
 import { DesaturationChart } from './components/DesaturationChart'
-import { DEFAULT_PROFILE, ProfileEditor } from './components/ProfileEditor'
+import { ProfileEditor } from './components/ProfileEditor'
 import { AscentPanel } from './components/AscentPanel'
+import { SketchTab } from './components/SketchTab'
 import { ascentSummary } from './components/ascentSummary'
 import { HelpButton } from './components/HelpButton'
 import type { Skin } from './components/DiveComputer'
@@ -21,13 +22,12 @@ import { TimeControls } from './components/TimeControls'
 import { UserGuide } from './components/UserGuide'
 import { HelpContext } from './components/helpContext'
 import { ScenarioPicker } from './components/ScenarioPicker'
-import { scenarioProfile } from './components/scenarioValue'
+import { scenarioProfile, scenarioTitle } from './components/scenarioValue'
 import { useScenarios } from './hooks/useScenarios'
 import '@fontsource/dotgothic16/latin-400.css'
 import './App.css'
 
 interface Saved {
-  profile: ProfileSegment[]
   settings: Settings
   mode: DisplayMode
   recPreset: RecPreset
@@ -37,9 +37,12 @@ interface Saved {
 
 const STORAGE_KEY = 'ordi-plongee:v2'
 
+/**
+ * Réglages conservés d'une visite à l'autre. Le profil n'en fait pas partie : la page s'ouvre
+ * toujours sans profil (zone de dessin vierge) ; les profils mémorisés restent disponibles.
+ */
 function load(): Saved {
   const fallback: Saved = {
-    profile: DEFAULT_PROFILE,
     settings: DEFAULT_SETTINGS,
     mode: 'loisir',
     recPreset: 'P1',
@@ -51,10 +54,6 @@ function load(): Saved {
     if (!raw) return fallback
     const v = JSON.parse(raw) as Partial<Saved>
     return {
-      profile:
-        Array.isArray(v.profile) && v.profile.length
-          ? v.profile.filter((sg) => Number.isFinite(sg?.depth) && Number.isFinite(sg?.duration))
-          : fallback.profile,
       settings: {
         ...DEFAULT_SETTINGS,
         ...v.settings,
@@ -72,7 +71,7 @@ function load(): Saved {
 
 export default function App() {
   const initial = useMemo(load, [])
-  const [profile, setProfile] = useState<ProfileSegment[]>(initial.profile)
+  const [profile, setProfile] = useState<ProfileSegment[]>([])
   const [settings, setSettings] = useState<Settings>(initial.settings)
   const [mode, setMode] = useState<DisplayMode>(() => {
     const m = /mode=(loisir|tech)/.exec(window.location.hash)
@@ -105,7 +104,9 @@ export default function App() {
   // Scénarios mémorisés : menu sur le boîtier de l'ordinateur, mémorisation depuis le pavé « Profil de plongée »
   const { scenarios, save: saveScenario, remove: removeScenario } = useScenarios()
   const [selectedScenario, setSelectedScenario] = useState('')
-  const [profileTab, setProfileTab] = useState<'segments' | 'ascent'>('segments')
+  const [profileTab, setProfileTab] = useState<'segments' | 'sketch' | 'ascent'>('sketch')
+  // Profil dessiné dans l'onglet Dessin : conservé quand on change d'onglet ou qu'on replie le pavé
+  const [sketchDraft, setSketchDraft] = useState<ProfileSegment[] | null>(null)
   // Horloge simulée : la mise à l'eau a lieu à l'heure d'ouverture de la page
   const [clockStart] = useState(() => {
     const d = new Date()
@@ -116,11 +117,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile, settings, mode, recPreset, skin, sound }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings, mode, recPreset, skin, sound }))
     } catch {
       // stockage indisponible (navigation privée, iframe) : on continue sans sauvegarde
     }
-  }, [profile, settings, mode, recPreset, skin, sound])
+  }, [settings, mode, recPreset, skin, sound])
 
   // Après le dernier segment saisi, l'ordinateur gère la remontée et les paliers.
   // Mode Loisir : un palier quitté trop tôt reste exigé tant qu'il n'est pas terminé.
@@ -235,7 +236,7 @@ export default function App() {
             }}
             profileButton={picker}
           />
-          <section className="panel">
+          <section className="panel panel-profile">
             <PanelTitle level="h2" help="guide-profil" collapsed={profileCollapsed} onToggle={() => setProfileCollapsed((c) => !c)}>
               Profil de plongée
             </PanelTitle>
@@ -243,6 +244,16 @@ export default function App() {
               <>
                 <div className="profile-tabs">
                   <div className="seg" role="tablist" aria-label="Contenu du pavé">
+                    <button
+                      id="tab-sketch"
+                      role="tab"
+                      aria-selected={profileTab === 'sketch'}
+                      aria-controls="sketch-tabpanel"
+                      className={profileTab === 'sketch' ? 'on' : ''}
+                      onClick={() => setProfileTab('sketch')}
+                    >
+                      Dessin
+                    </button>
                     <button
                       id="tab-segments"
                       role="tab"
@@ -265,6 +276,7 @@ export default function App() {
                     </button>
                   </div>
                   {profileTab === 'ascent' && <HelpButton section="guide-protocole" label="Protocole de remontée" />}
+                  {profileTab === 'sketch' && <HelpButton section="guide-dessin" label="Dessiner le profil" />}
                 </div>
                 {profileTab === 'segments' ? (
                   <div id="segments-tabpanel" role="tabpanel" aria-labelledby="tab-segments">
@@ -279,6 +291,34 @@ export default function App() {
                       }}
                       mod={maxOperatingDepth(eff)}
                       maxAscentRate={eff.ascentRate}
+                    />
+                  </div>
+                ) : profileTab === 'sketch' ? (
+                  <div id="sketch-tabpanel" role="tabpanel" aria-labelledby="tab-sketch">
+                    <SketchTab
+                      profile={profile}
+                      maxAscentRate={eff.ascentRate}
+                      onApply={(p) => {
+                        // Profil dessiné ou modifié : remplace le profil actuel
+                        setProfile(p)
+                        setSelectedScenario('')
+                        setPlaying(false)
+                        setT(0)
+                      }}
+                      draft={sketchDraft}
+                      onDraft={setSketchDraft}
+                      scenarios={scenarios}
+                      saveTitle={scenarioTitle(selectedScenario)}
+                      onSave={(title, p) => {
+                        // Mémorisé depuis le dessin : le profil est aussi utilisé
+                        saveScenario(title, p)
+                        setSelectedScenario(title)
+                        if (p !== profile) {
+                          setProfile(p)
+                          setPlaying(false)
+                          setT(0)
+                        }
+                      }}
                     />
                   </div>
                 ) : (

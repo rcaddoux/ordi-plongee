@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type Settings, maxOperatingDepth } from '../model/buhlmann'
 import type { ComputerReadout, Dive } from '../model/dive'
 import { MiniProfile } from './MiniProfile'
+import { AppLogo } from './AppLogo'
 import type { DisplayMode, RecPreset } from '../model/modes'
 import { fmtDepth, fmtHourMin, fmtMinCeil, fmtMinSec, pct } from '../format'
-import { type AlarmKind, useAlarmSound } from './alarmSound'
+import { type AlarmKind, playDecoNotice, useAlarmSound } from './alarmSound'
 import { waterTemperature } from '../model/temperature'
 
 /** Texte des alarmes, lu par les lecteurs d'écran (l'écran les signale visuellement) */
@@ -146,6 +147,24 @@ export function DiveComputer({
           ? 'ppo2'
           : null
   useAlarmSound(alarm, sound && playing)
+
+  // Passage du NDL aux paliers obligatoires pendant la lecture : trois séries de bips brefs et
+  // affichage principal qui clignote trois fois. Rien lors d'un déplacement du curseur.
+  const deco = inDive && r.nextStop?.kind === 'deco'
+  const [decoNotice, setDecoNotice] = useState(false)
+  const prevDeco = useRef({ deco, t })
+  const noticeTimer = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const prev = prevDeco.current
+    prevDeco.current = { deco, t }
+    const forward = t > prev.t && t - prev.t < 1
+    if (!deco || prev.deco || !playing || !forward || r.ceilingViolation) return
+    if (sound) playDecoNotice()
+    setDecoNotice(true)
+    window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setDecoNotice(false), 2400)
+  }, [deco, t, playing, sound, r.ceilingViolation])
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), [])
   const mix = s.fO2 === 0.21 ? 'AIR' : `NX${pct(s.fO2)}`
   /** MOD : toujours en Tech, en Loisir seulement au nitrox ; ppO₂ : en Tech seulement */
   const nitrox = s.fO2 !== 0.21
@@ -262,10 +281,21 @@ export function DiveComputer({
               </div>
               <div className="lcd-cell lcd-right" />
             </div>
-            <div className="lcd-main">
-              <div className="lcd-label">INTERVALLE SURFACE</div>
-              <div className="lcd-huge">{after && r.surfaceSince !== null ? fmtHourMin(r.surfaceSince) : '--:--'}</div>
-            </div>
+            {after && r.surfaceSince !== null && r.surfaceSince > 0 ? (
+              <div className="lcd-main">
+                <div className="lcd-label">INTERVALLE SURFACE</div>
+                <div className="lcd-huge">{fmtHourMin(r.surfaceSince)}</div>
+              </div>
+            ) : (
+              // Pas d'intervalle de surface (avant la plongée) : logo, nom et version de l'application
+              <div className="lcd-main lcd-logo">
+                <AppLogo />
+                <div className="lcd-logo-text">
+                  <div className="lcd-logo-name">DÉCO·SIM</div>
+                  <div className="lcd-logo-version">v{__APP_VERSION__}</div>
+                </div>
+              </div>
+            )}
             {/* Interdiction de vol : affichée seulement quand elle est en cours (l'emplacement reste réservé) */}
             <div className={`lcd-nofly ${after && r.noFlyRemaining > 0 ? 'on' : ''}`}>
               {after && r.noFlyRemaining > 0 && (
@@ -300,7 +330,7 @@ export function DiveComputer({
           </span>
           {gear}
         </div>
-        <div className={`lcd ${alarm ? `lcd-alarming lcd-alarming-${alarm}` : ''}`}>
+        <div className="lcd">
           <div className="lcd-row lcd-top lcd-top-3">
             <div className="lcd-cell">
               <div className="lcd-label">PROF.</div>
@@ -322,7 +352,7 @@ export function DiveComputer({
             </div>
           </div>
 
-          <div className={`lcd-main ${mainClass}`}>
+          <div className={`lcd-main ${mainClass}${decoNotice && deco ? ' lcd-main-notice' : ''}`}>
             <div className="lcd-label">{mainLabel}</div>
             <div className={`lcd-huge ${alarm === 'ceiling' ? 'lcd-alarm' : ''}`}>
               {mainValue}

@@ -222,12 +222,33 @@ table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 .lcd-alarm { color: #ff5a5b; animation: blink 1s steps(2, start) infinite; }
 .lcd-status { margin-top: 10px; font-size: 0.72rem; text-align: center; color: #bdbdbd; letter-spacing: 0.05em; min-height: 1.2em; }
 @keyframes blink { to { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .lcd-alarm { animation: none; } }
+/* Logo (pas d'intervalle de surface) : même hauteur que libellé + valeur */
+.lcd-logo-text { text-align: left; line-height: 1.15; }
+.lcd-logo-name { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.06em; }
+.lcd-logo-version { font-size: 0.8rem; color: var(--text-secondary); letter-spacing: 0.04em; }
+.app-logo { flex: none; display: block; }
+.logo-dial { fill: #191919; stroke: #2e3236; }
+.logo-grid { stroke: #2e3236; }
+.logo-ceiling-area { fill: #e76624; opacity: 0.3; }
+.logo-ceiling { stroke: #e76624; }
+.logo-profile { stroke: #338ced; }
+.logo-dot { fill: #338ced; stroke: #191919; }
+.skin-mono .logo-dial { fill: none; stroke: var(--lcd-ink); }
+.skin-mono .logo-grid { stroke: rgba(29, 36, 23, 0.3); }
+.skin-mono .logo-ceiling-area { fill: var(--lcd-ink); opacity: 0.18; }
+.skin-mono .logo-ceiling { stroke: var(--lcd-ink); opacity: 0.6; }
+.skin-mono .logo-profile { stroke: var(--lcd-ink); }
+.skin-mono .logo-dot { fill: var(--lcd-ink); stroke: #b3be98; }
+.skin-mono .lcd-logo-version { color: var(--lcd-ink); opacity: 0.75; }
+/* Entrée en décompression : le palier obligatoire clignote trois fois */
+.lcd-main-notice .lcd-huge, .lcd-main-notice .lcd-label { animation: blink 0.8s steps(2, start) 3; }
+@media (prefers-reduced-motion: reduce) { .lcd-alarm, .lcd-main-notice .lcd-huge, .lcd-main-notice .lcd-label { animation: none; } }
 
 /* ---------- Mode d'emploi ---------- */
 .guide details { border-top: 1px solid var(--border); padding: 8px 0; }
 .guide summary { cursor: pointer; font-weight: 500; }
 .guide p, .guide li { font-size: 0.9rem; color: #d3d3d3; }
+.guide h4 { font-size: 0.95rem; margin: 18px 0 4px; color: var(--text-primary); }
 .disclaimer { color: var(--warning) !important; font-size: 0.85rem !important; margin-bottom: 0; }
 
 /* ---------- Sélecteur de mode ---------- */
@@ -367,7 +388,7 @@ input[type='text'] {
 /* ---------- Protocole de remontée (dans le pavé Profil de plongée) ---------- */
 /* Onglets « Segments » / « Remontée » du pavé « Profil de plongée » */
 .profile-tabs { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.profile-tabs .seg button { font-size: 0.88rem; padding: 6px 12px; }
+.profile-tabs .seg button { font-size: 0.88rem; padding: 6px 10px; white-space: nowrap; }
 .tab-summary { font-variant-numeric: tabular-nums; }
 .ascent-panel > :first-child { margin-top: 0; }
 
@@ -425,12 +446,6 @@ input[type='text'] {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-/* Cadre de l'écran qui clignote tant qu'une alarme est active */
-.lcd.lcd-alarming { animation: alarm-frame 1s steps(2, start) infinite; }
-@keyframes alarm-frame {
-  from { box-shadow: inset 0 0 0 3px #ff5a5b, inset 0 0 26px rgba(255, 90, 91, 0.45); }
-  to { box-shadow: inset 0 0 0 3px transparent; }
-}
 .lcd-main.lcd-main-alarm .lcd-label,
 .lcd-main.lcd-main-alarm .lcd-huge, .lcd-main.lcd-main-alarm .lcd-huge span { color: #ff5a5b; font-weight: 700; }
 .lcd-arrow-alarm > span { font-size: 1.8rem; color: #ff5a5b; padding: 0 4px; border-radius: 2px; }
@@ -438,26 +453,18 @@ input[type='text'] {
 /* Emplacement réservé (vide sans infraction) : la mise en page ne bouge pas */
 .lcd-infraction { height: 36px; padding-top: 8px; text-align: center; font-size: 0.72rem; line-height: 1.5; color: #bdbdbd; }
 
-.skin-mono .lcd.lcd-alarming { animation-name: alarm-frame-mono; }
-@keyframes alarm-frame-mono {
-  from { box-shadow: inset 0 0 0 3px #a6b28a, inset 0 0 0 7px #1d2417; }
-  to { box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
-}
 .skin-mono .lcd-main.lcd-main-alarm .lcd-label { color: #b3be98; }
 .skin-mono .lcd-main.lcd-main-alarm .lcd-huge, .skin-mono .lcd-main.lcd-main-alarm .lcd-huge span { color: var(--lcd-ink); }
 .skin-mono .lcd-arrow-alarm .lcd-small { color: #b3be98; }
 /* Triangle de remontée trop rapide : clignote seulement, sans vidéo inverse */
 .skin-mono .lcd-arrow-alarm > span { color: var(--lcd-ink); background: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .lcd.lcd-alarming { animation: none; box-shadow: inset 0 0 0 3px #ff5a5b; }
-  .skin-mono .lcd.lcd-alarming { box-shadow: inset 0 0 0 3px #a6b28a, inset 0 0 0 7px #1d2417; }
-}
-
 /* ---------- Positions fixes des informations de l'écran ---------- */
 .lcd-top { height: 60px; flex: none; }
 .lcd-main { height: 82px; flex: none; display: flex; flex-direction: column; align-items: center; }
 .lcd-main .lcd-label { height: 16px; line-height: 16px; }
+/* Logo (pas d'intervalle de surface) : logo à gauche, nom et version à droite */
+.lcd-main.lcd-logo { flex-direction: row; justify-content: center; gap: 12px; }
 .lcd-arrow > span { display: block; height: 28px; line-height: 28px; }
 .lcd-arrow .lcd-small { height: 14px; line-height: 14px; }
 .lcd-nofly { height: 68px; flex: none; }
@@ -674,3 +681,63 @@ table.levels th:nth-child(5) { text-align: right; }
 .picker-sheet .picker-empty { padding: 6px 16px 12px; font-size: 0.92rem; }
 /* Page bloquée derrière une fenêtre modale ouverte */
 body:has(dialog[open]) { overflow: hidden; }
+
+/* ---------- Dessin du profil ---------- */
+.sketch-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; font-size: 0.85rem; color: var(--text-secondary); }
+.sketch-opts label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sketch-area { position: relative; }
+.sketch-svg { display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.sketch-bg { fill: rgba(255, 255, 255, 0.02); stroke: var(--border); }
+.grid-v { opacity: 0.6; }
+.sketch-current { fill: none; stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.5; }
+.sketch-stroke { fill: none; stroke: #c9cdd1; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.45; }
+.sketch-result { fill: none; stroke: var(--series-1); stroke-width: 2.5; stroke-linejoin: round; }
+.sketch-fast { stroke: var(--critical); stroke-width: 3; stroke-linecap: round; }
+.sketch-vertex { fill: var(--surface-1); stroke: var(--series-1); stroke-width: 2; }
+.sketch-vertex-fixed { fill: var(--series-1); }
+.sketch-vertex-edit { cursor: grab; outline: none; }
+.sketch-vertex-edit.on { fill: var(--series-1); stroke: #fff; }
+.sketch-vertex-edit:focus-visible { stroke: #fff; stroke-width: 3; }
+.sketch-svg.sketch-grab { cursor: grab; }
+.sketch-svg.sketch-adding { cursor: copy; }
+.sketch-add circle { fill: var(--surface-1); stroke: var(--series-1); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.sketch-add path { stroke: var(--series-1); stroke-width: 1.5; stroke-linecap: round; }
+.sketch-svg.sketch-grabbing, .sketch-svg.sketch-grabbing .sketch-vertex-edit { cursor: grabbing; }
+.sketch-tip { fill: var(--text-primary); font-size: 0.8rem; font-weight: 600; paint-order: stroke; stroke: var(--surface-1); stroke-width: 4px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.sketch-tips { margin: 6px 0 0; font-size: 0.78rem; color: var(--text-secondary); }
+.sketch-hint { fill: var(--text-secondary); font-size: 0.85rem; pointer-events: none; }
+.sketch-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; }
+.sketch-actions { display: flex; gap: 6px; margin-left: auto; }
+.sketch-summary { font-size: 0.85rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.panel-profile .sketch-expand { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 32px; min-width: 32px; min-height: 32px; height: 32px; color: var(--text-primary); }
+.sketch-intro { margin: 0 0 12px; font-size: 0.9rem; color: var(--text-secondary); }
+.modal.modal-sketch {
+  position: fixed; inset: 0; width: auto; max-width: none; height: auto; max-height: none;
+  margin: 0; border: 0; border-radius: 0; padding: 0 12px 16px;
+  overscroll-behavior: contain;
+}
+.modal-sketch .modal-head {
+  position: sticky; top: 0; z-index: 1; margin: 0 -12px 10px; padding: 12px 16px;
+  background: var(--surface-1); border-bottom: 1px solid var(--border);
+}
+.modal-sketch .modal-head h2 { font-size: 1.1rem; margin: 0; }
+.modal-sketch .sketch-opts select { font-size: 16px; }
+@media (min-width: 821px) { .modal.modal-sketch { padding: 0 24px 20px; } .modal-sketch .modal-head { margin: 0 -24px 12px; padding: 12px 24px; } }
+
+/* Pavé « Profil de plongée » : boutons un peu plus compacts */
+.panel-profile .btn { min-height: 32px; padding: 5px 10px; font-size: 0.85rem; }
+.panel-profile .btn-primary { min-width: 0; }
+.panel-profile table .icon-btn { width: 30px; height: 30px; min-width: 30px; }
+.panel-profile .profile-tabs .seg button { padding: 5px 10px; font-size: 0.84rem; }
+/* … et champs de saisie et menus déroulants à l'avenant */
+.panel-profile select, .panel-profile input[type='text'], .panel-profile table.levels input {
+  min-height: 32px; padding: 4px 8px; font-size: 0.85rem;
+}
+.sketch-opts select { width: auto; }
+@media (max-width: 820px) {
+  .panel-profile .btn { min-height: 36px; font-size: 0.9rem; }
+  /* 16 px : sous cette taille, iOS zoome sur le champ à la saisie */
+  .panel-profile select, .panel-profile input[type='text'], .panel-profile table.levels input { min-height: 36px; font-size: 16px; }
+  .panel-profile table .icon-btn { width: 36px; height: 36px; min-width: 36px; }
+}
+.panel-profile .sketch-expand svg { flex: none; width: 20px; height: 20px; }

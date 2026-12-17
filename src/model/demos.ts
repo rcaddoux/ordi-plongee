@@ -40,4 +40,23 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     title: "10' / 60m - Paliers non exécutés",
     profile: seg([...dive(10, 60), [10, 5], [2, 0.3], [0, 0.2]]),
   },
+  {
+    // Deux remontées rapides depuis 40 m, chacune suivie d'une redescente, puis 5 min à 20 m ;
+    // l'ordinateur gère ensuite la remontée
+    title: 'IPD x2 40m',
+    profile: seg([
+      [40, 2],
+      [40, 1],
+      [27, 0.59],
+      [6, 1.4],
+      [40, 1.7],
+      [40, 1],
+      [31, 0.47],
+      [23, 1],
+      [9, 1.17],
+      [6, 0.38],
+      [20, 0.7],
+      [20, 5],
+    ]),
+  },
 ]

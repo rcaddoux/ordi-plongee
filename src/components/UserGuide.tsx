@@ -52,6 +52,12 @@ export function UserGuide({ open, section, onClose }: Props) {
           un profil, puis faites défiler le temps : l'ordinateur, les graphiques et le protocole de remontée se mettent
           à jour à chaque instant.
         </p>
+        <p className="guide-intro">
+          Le simulateur peut s'installer comme une application, sur ordinateur ou sur mobile : icône d'installation
+          dans la barre d'adresse (Chrome, Edge), « Ajouter à l'écran d'accueil » (Safari sur iPhone et iPad,
+          Chrome sur Android). Il fonctionne ensuite sans connexion ; une nouvelle version publiée est téléchargée
+          en arrière-plan et utilisée à l'ouverture suivante.
+        </p>
 
         <h3 className="guide-part">Utiliser le simulateur</h3>
 
@@ -139,7 +145,18 @@ export function UserGuide({ open, section, onClose }: Props) {
               <b>10' / 60m - Paliers non exécutés</b> : même début, puis sortie de l'eau sans réimmersion. Le plongeur
               reste plus de 3 minutes au-dessus du plafond : infraction.
             </li>
+            <li>
+              <b>IPD x2 40m</b> : deux remontées rapides depuis 40 m (de 12 à 22 m/min), chacune suivie d'une
+              redescente, puis 5 minutes à 20 m avant la remontée gérée par l'ordinateur. L'alarme de vitesse se
+              déclenche à chaque remontée, sans infraction ni palier obligatoire.
+            </li>
           </ul>
+          <p>
+            Pour les démonstrations avec erreur, le graphique « Visualisation de la plongée » surligne les erreurs en
+            rouge sur le profil réel et, quand le plongeur gère lui-même sa remontée finale, superpose le protocole de
+            référence en pointillés (voir la section 5). Dans « IPD x2 40m », la remontée finale est faite par
+            l'ordinateur : seules les erreurs apparaissent.
+          </p>
         </details>
 
         <details>
@@ -233,6 +250,20 @@ export function UserGuide({ open, section, onClose }: Props) {
               orange (profondeur à ne pas dépasser en remontant). Les paliers calculés y sont annotés, la période en
               surface est colorée, et une ligne rouge marque l'instant d'une infraction (« SOS » en Loisir,
               « INFRACTION » en Tech).
+              <br />
+              Quand le plongeur gère lui-même tout ou partie de sa remontée (démonstrations avec erreur de
+              procédure, par exemple), le graphique ajoute le <b>protocole de référence</b> en pointillés gris : la
+              remontée que l'ordinateur proposait au départ de la remontée finale (petit rond), avec la bonne vitesse
+              et ses paliers, annotés en gris italique. Ce départ est la fin du dernier niveau ou de la dernière
+              descente sous la zone des paliers : dans une plongée multi-niveau, la référence part donc du dernier
+              niveau, avec les tissus chargés par toute la plongée qui précède. Elle est figée à cet instant : après
+              une erreur, l'ordinateur recalcule ses paliers, mais la référence montre ce qu'il aurait fallu faire.
+              Cliquer sur « Protocole de référence » dans la légende la masque ou l'affiche.
+              <br />
+              Les <b>erreurs de procédure</b> sont surlignées en rouge sur le profil réel : remontée plus rapide que
+              la vitesse maximale réglée, et passages au-dessus du plafond ou d'un palier non terminé (y compris en
+              surface, si le plongeur sort avec des paliers dus). Au survol, l'infobulle indique la profondeur de
+              référence et l'erreur en cours.
             </li>
             <li id="guide-compartiments">
               <b>Charge en azote des 16 compartiments à …</b> : l'état des compartiments à l'instant choisi, dont le

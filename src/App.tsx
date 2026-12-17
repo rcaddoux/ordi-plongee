@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_SETTINGS, type Settings, maxOperatingDepth } from './model/buhlmann'
 import { type DisplayMode, REC_PRESETS, type RecPreset } from './model/modes'
 import { type ProfileSegment, buildDive, readout } from './model/dive'
+import { diveErrors, referenceAscent } from './model/reference'
 import { DiveComputer } from './components/DiveComputer'
 import { ProfileChart } from './components/ProfileChart'
 import { TissueChart } from './components/TissueChart'
@@ -124,6 +125,9 @@ export default function App() {
   // Après le dernier segment saisi, l'ordinateur gère la remontée et les paliers.
   // Mode Loisir : un palier quitté trop tôt reste exigé tant qu'il n'est pas terminé.
   const dive = useMemo(() => buildDive(profile, eff, 'computer', { keepUnfinishedStop: !tech }), [profile, eff, tech])
+  // Protocole de référence et erreurs de procédure, pour le graphique de visualisation
+  const reference = useMemo(() => referenceAscent(dive, eff), [dive, eff])
+  const errors = useMemo(() => diveErrors(dive, eff), [dive, eff])
   const tc = Math.min(t, dive.totalTime)
   const r = useMemo(() => readout(dive, tc, eff), [dive, tc, eff])
 
@@ -285,7 +289,7 @@ export default function App() {
           </section>
         </div>
         <div className="col-charts">
-          <ProfileChart dive={dive} t={tc} onSeek={setT} tech={tech}>
+          <ProfileChart dive={dive} t={tc} onSeek={setT} tech={tech} reference={reference} errors={errors}>
             <TimeControls
               t={tc}
               total={dive.totalTime}

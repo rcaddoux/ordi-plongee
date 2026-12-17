@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import type { Dive } from '../model/dive'
+import { type DiveErrors, type ReferenceAscent, referenceDepthAt } from '../model/reference'
 import { fmtMinSec } from '../format'
 import { niceTicks, useWidth } from './useWidth'
 import { PanelTitle } from './Collapsible'
@@ -11,6 +12,10 @@ interface Props {
   onSeek: (t: number) => void
   /** Mode Tech : une infraction ne verrouille pas l'ordinateur */
   tech: boolean
+  /** Protocole de référence (remontée proposée au départ du fond), si le plongeur gère sa remontée */
+  reference: ReferenceAscent | null
+  /** Erreurs de procédure à surligner sur le profil */
+  errors: DiveErrors
   /** Commandes de lecture affichées sous le graphique */
   children?: ReactNode
 }
@@ -18,21 +23,23 @@ interface Props {
 const H = 260
 const M = { top: 16, right: 14, bottom: 30, left: 40 }
 
-export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
+export function ProfileChart({ dive, t, onSeek, tech, reference, errors, children }: Props) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [collapsed, toggle] = useCollapsed()
   const [hover, setHover] = useState<number | null>(null)
+  const [showRef, setShowRef] = useState(true)
   const dragging = useRef(false)
+  const ref = showRef ? reference : null
 
   const W = Math.max(280, width)
   const iw = W - M.left - M.right
   const ih = H - M.top - M.bottom
-  const maxT = Math.max(1, dive.totalTime)
+  const maxT = Math.max(1, dive.totalTime, reference?.points.at(-1)?.[0] ?? 0)
   const maxD = Math.max(5, Math.ceil((dive.maxDepth * 1.1) / 5) * 5)
   const x = (v: number) => M.left + (v / maxT) * iw
   const y = (d: number) => M.top + (d / maxD) * ih
 
-  const { profilePath, ceilingArea, ceilingLine } = useMemo(() => {
+  const { profilePath, ceilingArea, ceilingLine, errorPath, refPath } = useMemo(() => {
     const pts = dive.segments.flatMap((sg, i) =>
       i === 0 ? [[sg.t0, sg.d0], [sg.t1, sg.d1]] : [[sg.t1, sg.d1]],
     )
@@ -54,9 +61,21 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
       else flush()
     }
     flush()
-    return { profilePath, ceilingArea: area, ceilingLine: line }
+    // Erreurs de procédure : remontées trop rapides et passages au-dessus du plafond
+    const seg = (t0: number, d0: number, t1: number, d1: number) =>
+      `M${x(t0).toFixed(1)},${y(d0).toFixed(1)}L${x(t1).toFixed(1)},${y(d1).toFixed(1)}`
+    let errorPath = errors.fastAscents.map((sg) => seg(sg.t0, sg.d0, sg.t1, sg.d1)).join('')
+    for (const r of errors.aboveCeiling) {
+      const pts = dive.samples.filter((sm) => sm.t >= r.t0 - 1e-9 && sm.t <= r.t1 + 1e-9)
+      if (pts.length === 1) pts.push(pts[0])
+      errorPath += pts.map((sm, i) => `${i ? 'L' : 'M'}${x(sm.t).toFixed(1)},${y(sm.depth).toFixed(1)}`).join('')
+    }
+    const refPath = reference
+      ? reference.points.map(([tt, d], i) => `${i ? 'L' : 'M'}${x(tt).toFixed(1)},${y(d).toFixed(1)}`).join('')
+      : ''
+    return { profilePath, ceilingArea: area, ceilingLine: line, errorPath, refPath }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dive, W])
+  }, [dive, W, reference, errors, maxT])
 
   // Étiquettes de paliers, sans chevauchement (on garde la première de chaque groupe)
   const stopLabels: typeof dive.segments = []
@@ -68,12 +87,32 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
     stopLabels.push(sg)
     lastX = cx
   }
+  // Paliers du protocole de référence (en retrait, sous la courbe en pointillés)
+  const refLabels: { t: number; depth: number; time: number }[] = []
+  if (ref) {
+    let lastRef = -Infinity
+    let tt = ref.t0
+    for (const p of ref.plan.segments) {
+      const mid = tt + p.duration / 2
+      tt += p.duration
+      if (p.kind !== 'stop' && p.kind !== 'safety') continue
+      if (x(mid) - lastRef < 46) continue
+      // Palier déjà étiqueté sur le profil réel au même endroit : inutile de le répéter
+      if (stopLabels.some((sg) => sg.d0 === p.d0 && Math.abs(x((sg.t0 + sg.t1) / 2) - x(mid)) < 46)) continue
+      refLabels.push({ t: mid, depth: p.d0, time: p.duration })
+      lastRef = x(mid)
+    }
+  }
+  const hasErrors = errors.fastAscents.length > 0 || errors.aboveCeiling.length > 0
   const plannedStart = dive.segments.find((sg) => sg.planned)?.t0
   const sampleAt = (tt: number) =>
     dive.samples[Math.min(dive.samples.length - 1, Math.max(0, Math.round(tt / 0.1)))]
 
   const cur = sampleAt(t)
   const hov = hover !== null ? sampleAt(hover) : null
+  const hovRef = ref && hover !== null ? referenceDepthAt(ref, hover) : null
+  const hovFast = hover !== null && errors.fastAscents.some((sg) => hover >= sg.t0 && hover < sg.t1)
+  const hovAbove = hover !== null && errors.aboveCeiling.some((r) => hover >= r.t0 - 0.05 && hover <= r.t1 + 0.05)
 
   const toTime = (clientX: number, el: SVGSVGElement) => {
     const rect = el.getBoundingClientRect()
@@ -88,11 +127,27 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
         {!collapsed && (
         <div className="legend">
           <span className="legend-item">
-            <i className="sw sw-line" style={{ background: 'var(--series-1)' }} /> Profondeur
+            <i className="sw sw-line" style={{ background: 'var(--series-1)' }} /> {reference ? 'Profil réel' : 'Profondeur'}
           </span>
           <span className="legend-item">
             <i className="sw sw-area" style={{ background: 'var(--series-2)' }} /> Plafond (zone interdite)
           </span>
+          {reference && (
+            <button
+              type="button"
+              className={`legend-item legend-toggle ${showRef ? '' : 'legend-off'}`}
+              aria-pressed={showRef}
+              title={showRef ? 'Masquer le protocole de référence' : 'Afficher le protocole de référence'}
+              onClick={() => setShowRef((v) => !v)}
+            >
+              <i className="sw sw-ref" /> Protocole de référence
+            </button>
+          )}
+          {hasErrors && (
+            <span className="legend-item">
+              <i className="sw sw-line" style={{ background: 'var(--critical)' }} /> Erreur de procédure
+            </span>
+          )}
         </div>
         )}
       </div>
@@ -103,7 +158,7 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
         height={H}
         className="chart-svg"
         role="img"
-        aria-label="Profil de plongée : profondeur en fonction du temps, avec le plafond de décompression"
+        aria-label={`Profil de plongée : profondeur en fonction du temps, avec le plafond de décompression${reference ? ' et le protocole de référence' : ''}${hasErrors ? ', erreurs de procédure surlignées en rouge' : ''}`}
         onPointerDown={(e) => {
           dragging.current = true
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -136,7 +191,19 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
 
         <path d={ceilingArea} fill="var(--series-2)" opacity={0.22} />
         <path d={ceilingLine} fill="none" stroke="var(--series-2)" strokeWidth={2} />
+        {ref && <path d={refPath} className="ref-path" />}
         <path d={profilePath} fill="none" stroke="var(--series-1)" strokeWidth={2} strokeLinejoin="round" />
+        {hasErrors && <path d={errorPath} className="error-path" />}
+        {ref && (
+          <circle cx={x(ref.t0)} cy={y(ref.depth)} r={3.5} className="ref-start">
+            <title>Départ de la remontée finale</title>
+          </circle>
+        )}
+        {refLabels.map((l, i) => (
+          <text key={`r${i}`} x={x(l.t)} y={y(l.depth) + 16} textAnchor="middle" className="stop-label ref-label">
+            {l.depth}m·{Math.round(l.time)}'
+          </text>
+        ))}
 
         {stopLabels.map((sg, i) => (
           <text key={i} x={x((sg.t0 + sg.t1) / 2)} y={y(sg.d0) + 16} textAnchor="middle" className="stop-label">
@@ -169,6 +236,9 @@ export function ProfileChart({ dive, t, onSeek, tech, children }: Props) {
           <div className="tt-title">{fmtMinSec(hov.t)}</div>
           <div><i className="sw sw-line" style={{ background: 'var(--series-1)' }} /> {hov.depth.toFixed(1)} m</div>
           <div><i className="sw sw-area" style={{ background: 'var(--series-2)' }} /> plafond {hov.ceiling > 0 ? `${hov.ceiling.toFixed(1)} m` : '—'}</div>
+          {hovRef !== null && <div><i className="sw sw-ref" /> référence {hovRef.toFixed(1)} m</div>}
+          {hovFast && <div className="tt-error">⚠ remontée trop rapide</div>}
+          {hovAbove && <div className="tt-error">⚠ au-dessus du plafond</div>}
           <div className="tt-hint">cliquer pour s'y placer</div>
         </div>
       )}

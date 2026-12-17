@@ -22,7 +22,7 @@ function alarms(title: string) {
 
 describe('scénarios de démonstration', () => {
   test('les temps annoncés incluent la descente à 20 m/min', () => {
-    for (const d of DEMO_SCENARIOS) {
+    for (const d of DEMO_SCENARIOS.filter((x) => /^\d+'/.test(x.title))) {
       const [descent, bottom] = d.profile
       expect(descent.depth / descent.duration).toBeCloseTo(20)
       expect(descent.duration + bottom.duration).toBe(Number(d.title.split("'")[0]))
@@ -45,6 +45,13 @@ describe('scénarios de démonstration', () => {
   test('alarme de palier, sans infraction', () => {
     const { dive, stop } = alarms("10' / 60m - Alarme de palier")
     expect(stop).toBe(true)
+    expect(dive.sosTime).toBeNull()
+  })
+
+  test('IPD x2 40m : remontées rapides, alarme de vitesse sans infraction ni palier', () => {
+    const { dive, fast, stop } = alarms('IPD x2 40m')
+    expect(fast).toBe(true)
+    expect(stop).toBe(false)
     expect(dive.sosTime).toBeNull()
   })
 

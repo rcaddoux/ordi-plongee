@@ -1,8 +1,39 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Application installable (PWA) et utilisable hors ligne : tous les fichiers du build sont mis en cache.
+    // Une nouvelle version publiée est téléchargée en arrière-plan et utilisée au chargement suivant.
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      manifest: {
+        name: 'Déco·Sim – simulateur d’ordinateur de plongée',
+        short_name: 'Déco·Sim',
+        description:
+          'Simulateur pédagogique d’ordinateur de plongée (Bühlmann ZH-L16C + facteurs de gradient) : profil, paliers, compartiments et désaturation.',
+        lang: 'fr',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        background_color: '#0e1114',
+        theme_color: '#0e1114',
+        icons: [
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
 })

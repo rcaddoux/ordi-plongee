@@ -1,7 +1,7 @@
 # Simulateur d'ordinateur de plongée (outil pédagogique)
 
 Application React + TypeScript (Vite) pour apprendre à lire un ordinateur de plongée.
-Fonctionne dans un navigateur desktop ou mobile.
+Fonctionne dans un navigateur desktop ou mobile, et s'installe comme une application (PWA) utilisable hors ligne.
 
 ## Lancer
 
@@ -26,7 +26,8 @@ npx vitest run   # tests du moteur de calcul
 
 - Profil défini segment par segment (profondeur finale + durée ou vitesse, liées) : descentes, paliers et remontées, avec le temps cumulé à la fin de chaque segment et une alerte si une remontée dépasse la vitesse maximale. Changer une profondeur conserve la vitesse des trajets ; saisie au clavier (Entrée pour avancer, ↑ / ↓ pour ajuster, virgule acceptée).
 - Après le dernier segment saisi, si le plongeur n'est pas en surface, l'ordinateur calcule la remontée et les paliers.
-- Profils mémorisés : un profil peut être mémorisé sous un titre (bouton « Mémoriser ») et rechargé avec le bouton « Charger un profil » du boîtier de l'ordinateur (à côté de lecture), dont la liste illustrée de vignettes propose aussi six démonstrations intégrées (`src/model/demos.ts`) ; une corbeille sur chaque ligne supprime un profil mémorisé, après confirmation dans une fenêtre modale.
+- Profils mémorisés : un profil peut être mémorisé sous un titre (bouton « Mémoriser ») et rechargé avec le bouton « Charger un profil » du boîtier de l'ordinateur (à côté de lecture), dont la liste illustrée de vignettes propose aussi sept démonstrations intégrées (`src/model/demos.ts`) ; une corbeille sur chaque ligne supprime un profil mémorisé, après confirmation dans une fenêtre modale.
+- Visualisation de la plongée : quand le plongeur gère lui-même sa remontée, le protocole de référence (remontée proposée au départ de la remontée finale, c'est-à-dire après le dernier niveau sous la zone des paliers) est tracé en pointillés, et les erreurs de procédure (remontée trop rapide, passage au-dessus du plafond) sont surlignées en rouge sur le profil réel.
 - Lecture animée ou curseur temporel : l'écran affiche la profondeur, la durée, le NDL, le palier en cours, la DTR, le plafond, le GF de surface, le GF99 et la ppO₂.
 - Onglet « Remontée » du pavé « Profil de plongée » (à côté de l'onglet « Segments ») : protocole de remontée calculé à la fin du profil saisi, avec la DTR ; l'étiquette de l'onglet le résume (« DTR 34' », « sans palier », « SOS »…).
 - Réglages de l’ordinateur dans une fenêtre modale, ouverte par l’engrenage en haut à droite de l’ordinateur.
@@ -41,6 +42,10 @@ npx vitest run   # tests du moteur de calcul
 - Réglages : GF bas/haut, air/nitrox, eau douce/mer, altitude, vitesse de remontée maximale, dernier palier à 3 ou 6 m, palier de sécurité (3 min à la profondeur du dernier palier, aussi ajouté aux plongées avec paliers).
 - Ajouter `#t=34&mode=tech` à l'URL pour ouvrir la simulation à 34 min en mode Tech.
 
+## Application installable (PWA)
+
+Le plugin `vite-plugin-pwa` (configuré dans `vite.config.ts`) génère au build le manifeste (`manifest.webmanifest`) et un service worker Workbox qui met en cache tous les fichiers du site (`sw.js`) : l'application s'installe depuis le navigateur et fonctionne hors ligne. Après une publication, la nouvelle version est téléchargée en arrière-plan et prise en compte à l'ouverture suivante. Les icônes sont dans `public/` : `icon.svg` (source, aussi utilisée comme favicon), `pwa-192x192.png`, `pwa-512x512.png` (aussi en icône « maskable ») et `apple-touch-icon.png` (iOS). Les PNG se régénèrent à partir de `icon.svg` en cas de modification. Le service worker n'est pas actif avec `npm run dev` ; pour le tester, utiliser `npm run build` puis `npm run preview`.
+
 ## Modèle
 
 | Fichier | Contenu |
@@ -48,6 +53,7 @@ npx vitest run   # tests du moteur de calcul
 | `src/model/zhl16c.ts` | Périodes et coefficients a/b de Bühlmann ZH-L16C (compartiment 1b = 5 min) |
 | `src/model/buhlmann.ts` | Équation de Schreiner, M-values, facteurs de gradient, plafond, NDL, calcul des paliers |
 | `src/model/dive.ts` | Construction du profil, état exact à l'instant t, valeurs affichées par l'ordinateur |
+| `src/model/reference.ts` | Protocole de référence (départ de la remontée finale) et erreurs de procédure |
 
 - Pression de vapeur d'eau alvéolaire : 0,0627 bar.
 - Tissus initialement saturés à l'air en surface.

@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { type Settings, maxOperatingDepth } from '../model/buhlmann'
+import { type Settings, availableGases, beyondMod, gasLabel, gasMod, withGas } from '../model/buhlmann'
+import { MiniSurfaceGF } from './MiniSurfaceGF'
+import { CNS_ALARM, CNS_WARNING, OTU_WARNING } from '../model/oxygen'
 import type { ComputerReadout, Dive } from '../model/dive'
 import { MiniProfile } from './MiniProfile'
 import { AppLogo } from './AppLogo'
@@ -7,6 +9,28 @@ import type { DisplayMode, RecPreset } from '../model/modes'
 import { fmtDepth, fmtHourMin, fmtMinCeil, fmtMinSec, pct } from '../format'
 import { type AlarmKind, playDecoNotice, useAlarmSound } from './alarmSound'
 import { waterTemperature } from '../model/temperature'
+
+/** Niveau affiché par le témoin de batterie (fraction) */
+const BATTERY_LEVEL = 0.75
+
+/** Témoin de batterie de l'écran : boîtier, borne et 4 segments allumés selon le niveau */
+function BatteryIcon({ level }: { level: number }) {
+  const lit = Math.max(0, Math.min(4, Math.round(level * 4)))
+  return (
+    <svg className="lcd-battery" viewBox="0 0 22 11" width="22" height="11" role="img" aria-label={`Batterie : ${Math.round(level * 100)} %`}>
+      <rect x="0.75" y="0.75" width="18.5" height="9.5" rx="1.5" className="lcd-battery-case" />
+      <rect x="19.75" y="3.5" width="1.75" height="4" rx="0.5" className="lcd-battery-tip" />
+      {[0, 1, 2, 3].map((k) => (
+        <rect key={k} x={2.25 + k * 4.2} y="2.25" width="3.4" height="6.5" className={k < lit ? 'lcd-battery-on' : 'lcd-battery-off'} />
+      ))}
+    </svg>
+  )
+}
+
+/** Heure de la montre à l'instant t (min) de la simulation */
+const clockAt = (start: Date, t: number) => new Date(start.getTime() + t * 60000)
+const fmtClock = (start: Date, t: number) =>
+  clockAt(start, t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 /** Texte des alarmes, lu par les lecteurs d'écran (l'écran les signale visuellement) */
 const ALARM_TEXT: Record<AlarmKind, string> = {
@@ -133,7 +157,8 @@ export function DiveComputer({
   const descending = state.verticalSpeed < -0.05
   const speed = Math.abs(state.verticalSpeed)
   const fastAscent = r.phase === 'dive' && state.verticalSpeed > s.ascentRate + 0.05
-  const ppO2Alarm = r.ppO2 > s.maxPpO2 + 1e-9
+  // Alarme de ppO₂ : au-delà de la MOD du gaz respiré (règle 10 m = 1 bar, voir gasMod)
+  const ppO2Alarm = beyondMod(state.depth, state.fO2, s)
   const tech = mode === 'tech'
   const inDive = !(r.sos && !tech) && r.phase !== 'pre' && r.phase !== 'surface'
   /** Alarme prioritaire : plafond ou palier, puis vitesse, puis ppO₂ */
@@ -165,15 +190,45 @@ export function DiveComputer({
     noticeTimer.current = window.setTimeout(() => setDecoNotice(false), 2400)
   }, [deco, t, playing, sound, r.ceilingViolation])
   useEffect(() => () => window.clearTimeout(noticeTimer.current), [])
-  const mix = s.fO2 === 0.21 ? 'AIR' : `NX${pct(s.fO2)}`
-  /** MOD : toujours en Tech, en Loisir seulement au nitrox ; ppO₂ : en Tech seulement */
-  const nitrox = s.fO2 !== 0.21
+
+  /** Gaz respiré : en plongée, celui du moment (changements automatiques) ; sinon le gaz 1 */
+  const gas = inDive ? state.fO2 : s.fO2
+  // Changement de gaz pendant la lecture : la case GAZ clignote trois fois
+  const [gasNotice, setGasNotice] = useState(false)
+  const prevGas = useRef({ gas, t })
+  const gasTimer = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const prev = prevGas.current
+    prevGas.current = { gas, t }
+    const forward = t > prev.t && t - prev.t < 1
+    if (gas === prev.gas || !playing || !forward || !inDive) return
+    setGasNotice(true)
+    window.clearTimeout(gasTimer.current)
+    gasTimer.current = window.setTimeout(() => setGasNotice(false), 2400)
+  }, [gas, t, playing, inDive])
+  useEffect(() => () => window.clearTimeout(gasTimer.current), [])
+
+  const mix = gasLabel(gas)
+  /**
+   * Plongée à l'air : aucun gaz utilisable n'est enrichi en oxygène. MOD, SNC et OTU sont alors masqués ;
+   * OTU n'apparaît qu'en mode Tech.
+   */
+  const airOnly = availableGases(s).every((g) => Math.round(g * 100) === 21)
   const temp = `${Math.round(waterTemperature(state.depth))}°C`
-  const mod = maxOperatingDepth(s)
+  const mod = gasMod(gas, s)
   const ppO2Cell = <Cell label="ppO₂" value={r.ppO2.toFixed(2)} cls={ppO2Alarm ? 'lcd-alarm' : ''} />
-  const modCell = <Cell label="MOD" value={`${Math.floor(mod)}m`} cls={state.depth > mod + 1e-6 ? 'lcd-alarm' : ''} />
-  /** Lignes de la grille d'informations : fixent la hauteur de l'écran pour ce mode et ce gaz */
-  const gridRows = Math.ceil((tech ? 9 : nitrox ? 6 : 5) / 3)
+  // Toxicité de l'oxygène : avertissement à 80 % de SNC (300 OTU), alarme clignotante à 100 % de SNC
+  const cnsCell = (
+    <Cell
+      label="SNC"
+      value={`${Math.round(r.cns * 100)}%`}
+      cls={r.cns >= CNS_ALARM ? 'lcd-alarm' : r.cns >= CNS_WARNING ? 'lcd-warn-text' : ''}
+    />
+  )
+  const otuCell = <Cell label="OTU" value={`${Math.round(r.otu)}`} cls={r.otu >= OTU_WARNING ? 'lcd-warn-text' : ''} />
+  const modCell = <Cell label="MOD" value={`${Math.floor(mod)}m`} cls={beyondMod(state.depth, gas, s) ? 'lcd-alarm' : ''} />
+  /** Lignes de la grille d'informations (3 colonnes) : fixent la hauteur de l'écran pour ce mode */
+  const gridRows = tech ? 3 : 2
   const rootClass = `computer lcd-rows-${gridRows}${mono ? ' skin-mono' : ''}${tech ? ' mode-tech' : ''}`
 
   let mainLabel: string
@@ -217,6 +272,20 @@ export function DiveComputer({
 
   const diveTime = r.surfaceSince !== null && endTime !== null ? endTime : state.t
 
+  /** Témoin de batterie, en haut à droite de l'écran (niveau fixe : la batterie n'intervient pas dans la simulation) */
+  const battery = <BatteryIcon level={BATTERY_LEVEL} />
+
+  /** Contenu de la zone centrale : libellé (palier, NDL, alarme) et consigne */
+  const mainContent = (
+    <>
+      <div className="lcd-label">{mainLabel}</div>
+      <div className={`lcd-huge ${alarm === 'ceiling' ? 'lcd-alarm' : ''}`}>
+        {mainValue}
+        {mainUnit && <span className={`lcd-huge-unit ${unitBig ? 'lcd-huge-unit-big' : ''}`}>{mainUnit}</span>}
+      </div>
+    </>
+  )
+
   // Infraction : verrouillage en mode Loisir uniquement ; en mode Tech, le calcul continue.
   if (r.sos && !tech) {
     return (
@@ -228,16 +297,17 @@ export function DiveComputer({
             {gear}
           </div>
           <div className="lcd lcd-sos-screen">
+            {battery}
             <div className="lcd-row lcd-top">
               <div className="lcd-cell">
-                <div className="lcd-label">PROF.</div>
+                <span className="sr-only">Profondeur</span>
                 <div className="lcd-big">
                   {fmtDepth(state.depth)}
                   <span className="lcd-unit">m</span>
                 </div>
               </div>
               <div className="lcd-cell lcd-right">
-                <div className="lcd-label">DURÉE</div>
+                <span className="sr-only">Durée de plongée</span>
                 <div className="lcd-big">{fmtMinSec(diveTime)}</div>
               </div>
             </div>
@@ -261,7 +331,7 @@ export function DiveComputer({
   }
 
   if (r.phase === 'pre' || r.phase === 'surface') {
-    const clock = new Date(clockStart.getTime() + state.t * 60000)
+    const clock = clockAt(clockStart, state.t)
     const after = r.phase === 'surface'
     return (
       <div className={rootClass} role="group" aria-label="Écran de l'ordinateur de plongée (mode surface)">
@@ -274,12 +344,20 @@ export function DiveComputer({
             {gear}
           </div>
           <div className="lcd">
+            {battery}
             <div className="lcd-row lcd-top">
               <div className="lcd-cell">
                 <div className="lcd-label">HEURE</div>
                 <div className="lcd-big">{clock.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
               </div>
-              <div className="lcd-cell lcd-right" />
+              {/* Interdiction de vol : affichée seulement quand elle est en cours */}
+              <div className="lcd-cell lcd-right">
+                {after && r.noFlyRemaining > 0 && (
+                  <div className="lcd-big lcd-nofly-value">
+                    <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}
+                  </div>
+                )}
+              </div>
             </div>
             {after && r.surfaceSince !== null && r.surfaceSince > 0 ? (
               <div className="lcd-main">
@@ -296,13 +374,10 @@ export function DiveComputer({
                 </div>
               </div>
             )}
-            {/* Interdiction de vol : affichée seulement quand elle est en cours (l'emplacement reste réservé) */}
-            <div className={`lcd-nofly ${after && r.noFlyRemaining > 0 ? 'on' : ''}`}>
-              {after && r.noFlyRemaining > 0 && (
-                <>
-                  <div className="lcd-label">NO FLY</div>
-                  <div className="lcd-nofly-value">✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}</div>
-                </>
+            {/* Fin de plongée : % M-value surface simplifié, pour suivre la désaturation */}
+            <div className="lcd-surface-mini">
+              {after && (
+                <MiniSurfaceGF tissues={state.tissues} depth={0} s={withGas(s, 0.21)} leading={r.leading} simple />
               )}
             </div>
             <div className="lcd-infraction">
@@ -326,14 +401,16 @@ export function DiveComputer({
         <div className="computer-brand">
           <span>DÉCO·SIM</span>
           <span className="computer-algo">
-            {tech ? `TECH · ${mix} · GF ${pct(s.gfLow)}/${pct(s.gfHigh)}` : `LOISIR · ${mix} · ${recPreset}`}
+            {/* En plongée, le conservatisme est dans le coin haut droit de l'écran : pas de doublon ici */}
+            {tech ? `TECH · ${mix}` : `LOISIR · ${mix}`}
           </span>
           {gear}
         </div>
         <div className="lcd">
+          {battery}
           <div className="lcd-row lcd-top lcd-top-3">
             <div className="lcd-cell">
-              <div className="lcd-label">PROF.</div>
+              <span className="sr-only">Profondeur</span>
               <div className={`lcd-big ${alarm === 'ppo2' ? 'lcd-alarm' : ''}`}>
                 {fmtDepth(state.depth)}
                 <span className="lcd-unit">m</span>
@@ -347,23 +424,60 @@ export function DiveComputer({
               <div className={`lcd-small ${fastAscent ? 'lcd-alarm' : ''}`}>{speed > 0.05 ? `${speed.toFixed(speed < 10 ? 1 : 0)} m/min` : ''}</div>
             </div>
             <div className="lcd-cell lcd-right">
-              <div className="lcd-label">DURÉE</div>
+              <span className="sr-only">Durée de plongée</span>
               <div className="lcd-big">{fmtMinSec(diveTime)}</div>
             </div>
           </div>
 
-          <div className={`lcd-main ${mainClass}${decoNotice && deco ? ' lcd-main-notice' : ''}`}>
-            <div className="lcd-label">{mainLabel}</div>
-            <div className={`lcd-huge ${alarm === 'ceiling' ? 'lcd-alarm' : ''}`}>
-              {mainValue}
-              {mainUnit && <span className={`lcd-huge-unit ${unitBig ? 'lcd-huge-unit-big' : ''}`}>{mainUnit}</span>}
+          {tech ? (
+            <>
+              {/* Tech : zone centrale en deux moitiés, paliers (ou NDL) à gauche, mini-graphique « % M-value surface » à droite */}
+              <div className={`lcd-main lcd-main-split ${mainClass}${decoNotice && deco ? ' lcd-main-notice' : ''}`}>
+                <div className="lcd-main-left">{mainContent}</div>
+                <div className="lcd-main-right">
+                  <MiniSurfaceGF tissues={state.tissues} depth={state.depth} s={withGas(s, state.fO2)} leading={r.leading} />
+                </div>
+              </div>
+              {/* Tech : ligne d'informations entre la zone centrale et la grille */}
+              <div className="lcd-info">
+                <span title="Température de l'eau">
+                  <span className="sr-only">Température de l'eau </span>
+                  {temp}
+                </span>
+                <span title="Facteurs de gradient">
+                  <span className="sr-only">Facteurs de gradient </span>
+                  GF {pct(s.gfLow)}/{pct(s.gfHigh)}
+                </span>
+                <span title="Heure actuelle">
+                  <span className="sr-only">Heure </span>
+                  {fmtClock(clockStart, state.t)}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className={`lcd-main ${mainClass}${decoNotice && deco ? ' lcd-main-notice' : ''}`}>
+              {/* Loisir : température et prudence dans les coins de la zone centrale, pour alléger la grille */}
+              <span className="lcd-corner lcd-corner-l" title="Température de l'eau">{temp}</span>
+              <span className="lcd-corner lcd-corner-r" title="Niveau de prudence">{recPreset}</span>
+              {mainContent}
             </div>
-          </div>
+          )}
 
+          {/* Grille d'informations (3 colonnes), remplie ligne après ligne, sans trou :
+              1. DTR, PROF. MAX, GAZ (identique dans les deux modes) ;
+              2. MOD, ppO₂, SNC — à l'air, seule la ppO₂ reste (en Tech) ;
+              3. (Tech) OTU, GF99, GF SURF. */}
           <div className="lcd-row lcd-grid">
             <Cell label="DTR" value={r.phase === 'dive' ? `${fmtMinCeil(r.tts)}'` : '--'} />
             <Cell label="PROF. MAX" value={`${r.maxDepth.toFixed(1)}m`} />
-            {tech && <Cell label="TEMP." value={temp} />}
+            {/* À l'air, la case GAZ porte seule l'alarme de ppO₂ (MOD masquée) */}
+            <Cell label="GAZ" value={mix} cls={airOnly && ppO2Alarm ? 'lcd-alarm' : gasNotice ? 'lcd-notice' : ''} />
+            {!airOnly && modCell}
+            {/* ppO₂ entre MOD et SNC dans les deux modes (en Loisir, seulement au nitrox) */}
+            {(tech || !airOnly) && ppO2Cell}
+            {!airOnly && cnsCell}
+            {tech && !airOnly && otuCell}
+            {tech && <Cell label="GF99" value={`${Math.max(0, Math.round(r.gf99))}%`} />}
             {tech && (
               <Cell
                 label="GF SURF."
@@ -371,14 +485,6 @@ export function DiveComputer({
                 cls={r.surfGF > s.gfHigh * 100 ? 'lcd-warn-text' : ''}
               />
             )}
-            {tech && <Cell label="GF99" value={`${Math.max(0, Math.round(r.gf99))}%`} />}
-            {tech && <Cell label="GF" value={`${pct(s.gfLow)}/${pct(s.gfHigh)}`} />}
-            {!tech && <Cell label="TEMP." value={temp} />}
-            {tech && ppO2Cell}
-            {tech && modCell}
-            <Cell label="GAZ" value={mix} cls={!tech && !nitrox && ppO2Alarm ? 'lcd-alarm' : ''} />
-            {!tech && nitrox && modCell}
-            {!tech && <Cell label="PRUDENCE" value={recPreset} />}
           </div>
 
           <div className="sr-only" aria-live="assertive">

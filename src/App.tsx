@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DEFAULT_SETTINGS, type Settings, maxOperatingDepth } from './model/buhlmann'
+import { DEFAULT_SETTINGS, type Settings, maxOperatingDepth, withGas } from './model/buhlmann'
 import { type DisplayMode, REC_PRESETS, type RecPreset } from './model/modes'
 import { type ProfileSegment, buildDive, readout } from './model/dive'
 import { diveErrors, referenceAscent } from './model/reference'
@@ -57,6 +57,11 @@ function load(): Saved {
       settings: {
         ...DEFAULT_SETTINGS,
         ...v.settings,
+        // Réglages d'avant le multigaz : gaz 2 à 4 par défaut
+        decoGases:
+          Array.isArray(v.settings?.decoGases) && v.settings.decoGases.length === DEFAULT_SETTINGS.decoGases.length
+            ? v.settings.decoGases
+            : DEFAULT_SETTINGS.decoGases,
         safetyStopTime: DEFAULT_SETTINGS.safetyStopTime,
       },
       mode: v.mode === 'tech' ? 'tech' : 'loisir',
@@ -83,7 +88,11 @@ export default function App() {
   const tech = mode === 'tech'
   // En mode Loisir, les GF viennent du pré-réglage P0/P1/P2 ; les réglages Tech sont conservés à part.
   const eff = useMemo<Settings>(
-    () => (tech ? settings : { ...settings, gfLow: REC_PRESETS[recPreset].gfLow, gfHigh: REC_PRESETS[recPreset].gfHigh }),
+    () =>
+      tech
+        ? settings
+        : // … et un seul gaz : le gaz 1 (les gaz 2 à 4 du mode Tech sont ignorés)
+          { ...settings, gfLow: REC_PRESETS[recPreset].gfLow, gfHigh: REC_PRESETS[recPreset].gfHigh, decoGases: [] },
     [tech, settings, recPreset],
   )
   const [t, setT] = useState(() => {
@@ -347,7 +356,7 @@ export default function App() {
               onSpeed={setSpeed}
             />
           </ProfileChart>
-          <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={eff} leading={r.leading} tech={tech} t={tc} />
+          <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={withGas(eff, r.state.fO2)} leading={r.leading} tech={tech} t={tc} />
           <TissueTimeChart dive={dive} t={tc} s={eff} onSeek={setT} />
           <DesaturationChart dive={dive} t={tc} s={eff} leading={r.leading} onSeek={setT} />
         </div>

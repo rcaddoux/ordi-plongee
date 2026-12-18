@@ -1,7 +1,7 @@
-import { useEffect, useRef, type ComponentProps } from 'react'
-import { SettingsPanel } from './SettingsPanel'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { SettingsPanel, type SettingsTab } from './SettingsPanel'
 
-interface Props extends ComponentProps<typeof SettingsPanel> {
+interface Props extends Omit<ComponentProps<typeof SettingsPanel>, 'tab' | 'onTab'> {
   open: boolean
   onClose: () => void
 }
@@ -9,6 +9,7 @@ interface Props extends ComponentProps<typeof SettingsPanel> {
 /** Fenêtre modale « Réglages de l'ordinateur », ouverte depuis l'engrenage de l'ordinateur. */
 export function SettingsDialog({ open, onClose, ...panel }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [tab, setTab] = useState<SettingsTab>('calcul')
   useEffect(() => {
     const d = ref.current
     if (!d) return
@@ -32,7 +33,7 @@ export function SettingsDialog({ open, onClose, ...panel }: Props) {
           ✕
         </button>
       </div>
-      {open && <SettingsPanel {...panel} />}
+      {open && <SettingsPanel {...panel} tab={tab} onTab={setTab} />}
     </dialog>
   )
 }

@@ -239,31 +239,34 @@ export function UserGuide({ open, section, onClose }: Props) {
         <details>
           <summary>4. Régler l'ordinateur</summary>
           <p>
-            L'engrenage ⚙ en haut à droite de l'ordinateur ouvre les réglages :
+            L'engrenage ⚙ en haut à droite de l'ordinateur ouvre les réglages. En haut, le <b>mode</b> :{' '}
+            <b>Loisir</b> (informations essentielles) ou <b>Tech</b> (GF et informations avancées). Dessous, quatre
+            onglets (la fenêtre rouvre le dernier consulté) :
           </p>
           <ul>
             <li>
-              <b>Mode</b> : <b>Loisir</b> (informations essentielles) ou <b>Tech</b> (GF et informations avancées).
+              <b>Conservatisme</b> : en Loisir, le <b>niveau de prudence</b> P0 Standard (GF 90/90), P1 Prudent (85/85, par
+              défaut) ou P2 Très prudent (80/80) ; en Tech, les <b>facteurs de gradient</b> GF bas et GF haut, de 10 à
+              100 %. Des GF symétriques sont conseillés à l'air et au nitrox.
             </li>
             <li>
-              <b>Niveau de prudence</b> (Loisir) : P0 Standard (GF 90/90), P1 Prudent (85/85, par défaut), P2 Très
-              prudent (80/80).
+              <b>Gaz</b> : pourcentage d'oxygène de 21 % (air, par défaut) à 100 %, et <b>ppO₂ max</b> (1,2 à 1,6 bar,
+              1,6 par défaut), qui fixe la MOD de chaque gaz. En mode Loisir, un seul gaz. En mode Tech, quatre gaz : le
+              gaz 1 (gaz de fond, toujours actif) et trois gaz que l'on active ou désactive ; seuls les gaz actifs comptent
+              dans la plongée. Les changements sont automatiques : en remontée, l'ordinateur passe au gaz actif le plus
+              riche dès que sa MOD est atteinte ; en redescendant sous sa MOD, il revient à un gaz moins riche. Le plan de
+              remontée et la DTR en tiennent compte. Le gaz 1 du mode Tech est le gaz du mode Loisir. La MOD se calcule avec
+              la règle usuelle « 10 m = 1 bar » : à 1,6 bar, 22 m pour le nitrox 50, 6 m pour l'oxygène pur (respiré
+              dès le palier de 6 m). L'alarme de ppO₂ se déclenche au-delà de la MOD du gaz respiré ; la ppO₂ affichée,
+              elle, tient compte de l'eau et de l'altitude (1,62 bar à 6 m en mer à l'oxygène pur).
             </li>
             <li>
-              <b>Facteurs de gradient</b> (Tech) : GF bas et GF haut, de 10 à 100 %. Des GF symétriques sont conseillés
-              à l'air et au nitrox.
+              <b>Remontée</b> : <b>vitesse de remontée maximale</b> (3 à 18 m/min, 10 par défaut), <b>dernier
+              palier</b> à 3 ou 6 m et <b>palier de sécurité</b> (3 min à la profondeur du dernier palier, activé par
+              défaut).
             </li>
             <li>
-              <b>Gaz</b> : air ou nitrox 28 à 40 %, et <b>ppO₂ max</b> (1,2 à 1,6 bar, 1,6 par défaut), qui fixe la MOD.
-            </li>
-            <li>
-              <b>Eau</b> (mer ou douce) et <b>altitude</b> (niveau de la mer à 2 000 m).
-            </li>
-            <li>
-              <b>Dernier palier</b> à 3 ou 6 m, <b>vitesse de remontée maximale</b> (3 à 18 m/min, 10 par défaut).
-            </li>
-            <li>
-              <b>Palier de sécurité</b> : 3 min à la profondeur du dernier palier (3 ou 6 m), activé par défaut.
+              <b>Milieu</b> : <b>eau</b> (mer ou douce) et <b>altitude</b> (niveau de la mer à 2 000 m).
             </li>
           </ul>
           <p>
@@ -296,7 +299,8 @@ export function UserGuide({ open, section, onClose }: Props) {
               <b>Visualisation de la plongée</b> : la profondeur au cours du temps et le plafond de décompression en
               orange (profondeur à ne pas dépasser en remontant). Les paliers calculés y sont annotés, la période en
               surface est colorée, et une ligne rouge marque l'instant d'une infraction (« SOS » en Loisir,
-              « INFRACTION » en Tech).
+              « INFRACTION » en Tech). En mode Tech, un point vert marque chaque changement de gaz, avec le nom du
+              nouveau gaz.
               <br />
               Quand le plongeur gère lui-même tout ou partie de sa remontée (démonstrations avec erreur de
               procédure, par exemple), le graphique ajoute le <b>protocole de référence</b> en pointillés gris : la
@@ -404,21 +408,46 @@ export function UserGuide({ open, section, onClose }: Props) {
               obligatoires.
             </li>
             <li>
-              <b>DTR</b> : durée totale de remontée jusqu'à la surface, paliers compris.
+              Sous les paliers, une grille de trois colonnes, remplie ligne après ligne :
+              <ul>
+                <li>
+                  <b>DTR</b> (durée totale de remontée jusqu'à la surface, paliers compris), <b>PROF. MAX</b> et{' '}
+                  <b>GAZ</b> (gaz respiré : AIR, NX32, O2… ; la case clignote trois fois à chaque changement de gaz),
+                  dans les deux modes.
+                </li>
+                <li>
+                  <b>MOD</b> et <b>ppO₂</b> du gaz respiré, et <b>SNC</b> (toxicité de l'oxygène pour le système
+                  nerveux central). Pour une plongée à l'air (aucun gaz enrichi en oxygène), MOD et SNC ne s'affichent
+                  pas, ni la ppO₂ en Loisir.
+                </li>
+                <li>
+                  En Tech : <b>OTU</b> (toxicité pulmonaire, sauf à l'air), <b>GF99</b> (sursaturation à la profondeur
+                  actuelle) et <b>GF SURF.</b> (sursaturation si l'on sortait maintenant).
+                </li>
+                <li>
+                  Le <b>SNC</b> cumule, en pourcentage, la part consommée de la durée d'exposition admise par les
+                  tables NOAA à chaque ppO₂ (par exemple 150 min à 1,4 bar, 45 min à 1,6 bar). Sous 0,5 bar il ne
+                  progresse plus et diminue de moitié toutes les 90 minutes. Il passe en orange à 80 % et clignote à
+                  100 %. Les <b>OTU</b> (unités de toxicité pulmonaire, formule de Lambertsen) s'ajoutent au-dessus de
+                  0,5 bar (1 OTU par minute à 1 bar) et ne diminuent pas pendant la plongée ; la case passe en orange à
+                  300, limite courante pour une journée.
+                </li>
+              </ul>
+              En Loisir, la température de l'eau et le niveau de prudence (P0, P1 ou P2) s'affichent en petit dans les
+              coins haut gauche et haut droit de la zone centrale. En Tech, la zone centrale est coupée en deux : les
+              paliers (ou le NDL) à gauche, à la taille de la profondeur et de la durée ; à droite, un mini-graphique sans
+              libellé reprend le graphique « % M-value surface » du pavé des compartiments : une barre par
+              compartiment, bleue s'il se charge, verte s'il se désature, orange au-delà du GF haut ;
+              une ligne sous la zone centrale indique la température de l'eau, les GF et l'heure.
             </li>
             <li>
-              <b>PROF. MAX</b>, <b>TEMP.</b> (température de l'eau), <b>GAZ</b> (AIR ou NX32, NX36…) et{' '}
-              <b>PRUDENCE</b> (P0, P1 ou P2) en mode Loisir. Au nitrox, la <b>MOD</b> s'affiche aussi.
-            </li>
-            <li>
-              En mode Tech : <b>GF SURF.</b> (sursaturation si l'on sortait maintenant),{' '}
-              <b>GF99</b> (sursaturation à la profondeur actuelle), <b>ppO₂</b> et <b>MOD</b>, ainsi que le gaz, les
-              GF utilisés et la température de l'eau.
+              En haut à droite de l'écran, un <b>témoin de batterie</b> (décoratif : la batterie n'intervient pas dans
+              la simulation).
             </li>
             <li>
               La <b>température de l'eau</b> suit un profil fictif : 22 °C jusqu'à 22 m, puis une thermocline la fait
-              chuter à 16 °C vers 27 m ; elle baisse ensuite lentement (environ 13 °C à 60 m). La hauteur de l'écran
-              dépend du nombre d'informations affichées : elle est plus grande en mode Tech.
+              chuter à 16 °C vers 27 m ; elle baisse ensuite lentement (environ 13 °C à 60 m). L'écran a une ligne
+              d'informations de plus en mode Tech.
             </li>
           </ul>
         </details>
@@ -608,7 +637,7 @@ export function UserGuide({ open, section, onClose }: Props) {
             <li>
               <b>Tech</b> : l'ordinateur ne se verrouille pas et continue à afficher la procédure de désaturation
               (paliers, DTR). Après la plongée, le mode surface affiche un avertissement{' '}
-              <b>INFRACTION</b> avec sa cause, sous le temps d'interdiction de vol.
+              <b>INFRACTION</b> avec sa cause, en bas de l'écran.
             </li>
           </ul>
           <p>
@@ -632,8 +661,10 @@ export function UserGuide({ open, section, onClose }: Props) {
             <li>
               Le mode surface affiche l'<b>intervalle de surface</b> et le temps d'<b>interdiction de vol</b> (« no
               fly ») : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou une
-              infraction (recommandations DAN). L'indication NO FLY n'apparaît que lorsqu'une interdiction de vol est
-              en cours. Avant la plongée, sans intervalle de surface, l'écran affiche à la place le logo, le nom
+              infraction (recommandations DAN). Ce temps s'affiche en haut à droite de l'écran, précédé d'un avion
+              ✈, seulement lorsqu'une interdiction de vol est en cours. En bas de l'écran, une version simplifiée du graphique
+              « % M-value surface » montre la désaturation des 16 compartiments : une barre par compartiment, d'une
+              seule couleur, en orange si elle dépasse encore le GF haut. Avant la plongée, sans intervalle de surface, l'écran affiche à la place le logo, le nom
               DÉCO·SIM et la version du simulateur.
             </li>
           </ul>

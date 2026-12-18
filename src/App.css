@@ -158,6 +158,8 @@ table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 .axis-text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
 .axis-text.leading { fill: var(--text-primary); font-weight: 700; text-decoration: underline; }
 .stop-label { fill: var(--text-primary); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.gas-switch circle { fill: var(--surface-1); stroke: #3fb950; stroke-width: 2; }
+.gas-switch text { fill: #3fb950; font-size: 10.5px; font-weight: 600; paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
 .band { fill: rgba(255, 255, 255, 0.035); }
 .band-surface { fill: rgba(0, 168, 136, 0.06); }
 .cursor { stroke: var(--text-primary); stroke-width: 1.5; }
@@ -221,7 +223,8 @@ table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 .lcd-huge-unit { font-size: 1.3rem; margin-left: 10px; color: #d6d6d6; }
 .lcd-main.lcd-warn .lcd-huge, .lcd-main.lcd-warn .lcd-label { color: var(--warning); }
 .lcd-main.lcd-safety .lcd-huge, .lcd-main.lcd-safety .lcd-label { color: #4fe0b8; }
-.lcd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 6px; padding-top: 8px; }
+.lcd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; padding-top: 8px; }
+.lcd-grid .lcd-cell { white-space: nowrap; text-align: center; }
 .lcd-mid { font-size: 1.15rem; font-weight: 600; }
 .lcd-warn-text { color: var(--warning); }
 .lcd-alarm { color: #ff5a5b; animation: blink 1s steps(2, start) infinite; }
@@ -247,7 +250,9 @@ table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 .skin-mono .lcd-logo-version { color: var(--lcd-ink); opacity: 0.75; }
 /* Entrée en décompression : le palier obligatoire clignote trois fois */
 .lcd-main-notice .lcd-huge, .lcd-main-notice .lcd-label { animation: blink 0.8s steps(2, start) 3; }
-@media (prefers-reduced-motion: reduce) { .lcd-alarm, .lcd-main-notice .lcd-huge, .lcd-main-notice .lcd-label { animation: none; } }
+/* Changement de gaz : la valeur de la case GAZ clignote trois fois */
+.lcd-notice span { animation: blink 0.8s steps(2, start) 3; }
+@media (prefers-reduced-motion: reduce) { .lcd-alarm, .lcd-main-notice .lcd-huge, .lcd-main-notice .lcd-label, .lcd-notice span { animation: none; } }
 
 /* ---------- Mode d'emploi ---------- */
 .guide details { border-top: 1px solid var(--border); padding: 8px 0; }
@@ -337,9 +342,7 @@ input[type='text'] {
 
 /* ---------- Mode surface ---------- */
 .lcd-surface-tag { color: #79c3ff; letter-spacing: 0.08em; }
-.lcd-nofly { text-align: center; padding-top: 12px; }
-.lcd-nofly-value { font-size: 1.9rem; font-weight: 700; color: #6f6f6f; }
-.lcd-nofly.on .lcd-nofly-value { color: var(--warning); }
+.lcd-nofly-value { color: var(--warning); white-space: nowrap; }
 
 /* ---------- Charge en azote au cours du temps ---------- */
 .sw-ramp { width: 22px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #c4e3ff, #1f5cb8); }
@@ -414,15 +417,12 @@ input[type='text'] {
 .skin-mono .lcd *,
 .skin-mono .lcd-main.lcd-warn .lcd-huge, .skin-mono .lcd-main.lcd-warn .lcd-label,
 .skin-mono .lcd-main.lcd-safety .lcd-huge, .skin-mono .lcd-main.lcd-safety .lcd-label,
-.skin-mono .lcd-nofly.on .lcd-nofly-value {
+.skin-mono .lcd-nofly-value {
   color: var(--lcd-ink);
 }
 .skin-mono .lcd-top, .skin-mono .lcd-main { border-bottom-color: rgba(29, 36, 23, 0.35); }
 .skin-mono .lcd-label { font-weight: 600; opacity: 0.8; }
 .skin-mono .lcd-unit, .skin-mono .lcd-small, .skin-mono .lcd-huge-unit { opacity: 0.85; }
-/* Valeur éteinte : segments à peine visibles */
-.skin-mono .lcd-nofly-value { opacity: 0.3; }
-.skin-mono .lcd-nofly.on .lcd-nofly-value { opacity: 1; }
 /* Avertissements : étiquette en vidéo inverse */
 .skin-mono .lcd-main.lcd-warn .lcd-label,
 .skin-mono .lcd-warn-text, .skin-mono .lcd-surface-tag, .skin-mono .lcd-mid.lcd-inv {
@@ -469,13 +469,11 @@ input[type='text'] {
 .lcd-main.lcd-logo { flex-direction: row; justify-content: center; gap: 12px; }
 .lcd-arrow > span { display: block; height: 28px; line-height: 28px; }
 .lcd-arrow .lcd-small { height: 14px; line-height: 14px; }
-.lcd-nofly { height: 68px; flex: none; }
 
 /* ---------- Taille de l'écran ajustée aux informations (fixe pour un mode donné) ---------- */
 /* Hauteur selon le nombre de lignes de la grille (mode et gaz) : 2 lignes = Loisir, 3 = Tech */
 .lcd { height: 268px; }
 .computer.lcd-rows-3 .lcd { height: 316px; }
-.lcd-nofly { height: 60px; padding-top: 8px; }
 .lcd-infraction { height: 24px; padding-top: 6px; font-size: 0.66rem; white-space: nowrap; }
 /* Plafond dépassé (Tech) : valeur en vidéo inverse à l'écran monochrome */
 
@@ -487,7 +485,7 @@ input[type='text'] {
   background: var(--lcd-inv); color: #b3be98; opacity: 1;
 }
 /* Valeurs de la grille en vidéo inverse : bloc ajusté au texte, sans changer la hauteur des lignes */
-.skin-mono .lcd-grid .lcd-mid.lcd-warn-text, .skin-mono .lcd-grid .lcd-mid.lcd-inv { display: block; width: fit-content; }
+.skin-mono .lcd-grid .lcd-mid.lcd-warn-text, .skin-mono .lcd-grid .lcd-mid.lcd-inv { display: block; width: fit-content; margin: 0 auto; }
 
 /* ---------- Boutons du boîtier (lecture / pause, retour au début) ---------- */
 .computer-controls { display: flex; justify-content: center; align-items: center; gap: 18px; padding-top: 6px; }
@@ -744,3 +742,85 @@ body:has(dialog[open]) { overflow: hidden; }
   .panel-profile table .icon-btn { width: 36px; height: 36px; min-width: 36px; }
 }
 .panel-profile .sketch-expand svg { flex: none; width: 20px; height: 20px; }
+
+/* Réglages : gaz (1 en Loisir, 4 en Tech) */
+.gas-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 4px; }
+.gas-table th { font-size: 0.78rem; color: var(--text-secondary); font-weight: 500; text-align: left; padding: 2px 8px 4px 0; }
+.gas-table td { padding: 3px 8px 3px 0; vertical-align: middle; }
+.gas-table .gas-num { color: var(--text-secondary); white-space: nowrap; }
+.gas-table .gas-num small { font-size: 0.75rem; }
+.gas-table input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.gas-table .gas-pct { width: 4.5em; min-height: 32px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.gas-table .gas-name, .gas-table .gas-mod { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gas-table .gas-mod { color: var(--text-secondary); }
+.gas-table tr.gas-off .gas-name, .gas-table tr.gas-off .gas-mod { opacity: 0.45; }
+@media (max-width: 820px) {
+  /* 16 px : sous cette taille, iOS zoome sur le champ à la saisie */
+  .gas-table .gas-pct { font-size: 16px; min-height: 36px; }
+}
+
+/* Réglages : onglets sous le choix du mode */
+.settings-tabs { display: flex; width: 100%; margin: 16px 0 14px; }
+.settings-tabs button { flex: 1; font-size: 0.88rem; padding: 7px 6px; white-space: nowrap; }
+.settings-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Hauteur minimale : la fenêtre ne saute pas d'un onglet à l'autre */
+@media (min-width: 821px) { .settings-tabpanel { min-height: 340px; } }
+.settings-tabpanel .grid2:first-child { margin-top: 0; }
+
+/* En-tête du boîtier sur une seule ligne (mode, gaz, GF), réduit sur les écrans étroits */
+.computer-algo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 400px) { .computer-brand .computer-algo { font-size: 0.68rem; letter-spacing: 0.02em; } }
+
+/* Loisir : température (à gauche) et prudence (à droite) dans les coins de la zone centrale */
+.lcd-main { position: relative; }
+.lcd-corner { position: absolute; top: 10px; line-height: 16px; font-size: 0.8rem; font-weight: 600; color: #bdbdbd; font-variant-numeric: tabular-nums; }
+.lcd-corner-l { left: 0; }
+.lcd-corner-r { right: 0; }
+
+/* Tech : zone centrale en deux moitiés (paliers à gauche, droite libre), valeur réduite à la demi-largeur */
+.lcd-main.lcd-main-split { flex-direction: row; align-items: stretch; height: 70px; padding: 6px 0; }
+.lcd-main-split .lcd-main-left {
+  flex: 1 1 50%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.lcd-main-split .lcd-main-right { flex: 1 1 50%; border-left: 1px solid #1d1d1d; }
+/* Tech : profondeur, durée et consigne de palier à la même taille */
+.mode-tech .lcd-top .lcd-big, .lcd-main-split .lcd-huge { font-size: 2.2rem; }
+.mode-tech .lcd-top { height: 56px; }
+.lcd-main-split .lcd-huge { white-space: nowrap; }
+.lcd-main-split .lcd-huge-unit { font-size: 0.95rem; margin-left: 6px; }
+.lcd-main-split .lcd-huge-unit.lcd-huge-unit-big { font-size: inherit; margin-left: 8px; }
+/* Tech : ligne température · GF · heure */
+.lcd-info {
+  flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; text-align: center; align-items: baseline; padding: 4px 0;
+  border-bottom: 1px solid #1d1d1d; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.lcd-info .lcd-label { margin-right: 3px; }
+.skin-mono .lcd-info, .skin-mono .lcd-main-split .lcd-main-right { border-color: rgba(29, 36, 23, 0.35); }
+
+/* Tech : mini-graphique « % M-value surface » dans la moitié droite de la zone centrale */
+.lcd-main-split .lcd-main-right { display: flex; min-width: 0; padding-left: 10px; }
+.lcd-mini { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lcd-mini-svg { flex: 1; width: 100%; min-height: 0; display: block; }
+.mini-bar { opacity: 0.8; }
+.mini-bar.mini-lead { opacity: 1; }
+.mini-on { fill: #79c3ff; }
+.mini-off { fill: #4fe0b8; }
+.mini-over { fill: var(--warning); }
+.skin-mono .mini-on, .skin-mono .mini-off, .skin-mono .mini-over { fill: var(--lcd-ink); }
+.skin-mono .mini-bar { opacity: 0.55; }
+.skin-mono .mini-bar.mini-lead, .skin-mono .mini-over { opacity: 1; }
+.mini-simple { fill: #4fe0b8; }
+.skin-mono .mini-simple { fill: var(--lcd-ink); opacity: 0.8; }
+/* Écran de surface : mini-graphique simplifié dans l'espace libre du bas */
+.lcd-surface-mini { flex: 1; min-height: 0; display: flex; padding: 14px 18% 4px; }
+/* Même hauteur dans les deux modes, centré dans l'espace libre */
+.lcd-surface-mini .lcd-mini { height: 56px; flex: 1 1 auto; align-self: center; }
+
+/* Témoin de batterie, en haut à droite de l'écran */
+.lcd { position: relative; }
+.lcd-battery { position: absolute; top: 7px; right: 14px; display: block; }
+.lcd-battery-case { fill: none; stroke: #bdbdbd; stroke-width: 1.5; }
+.lcd-battery-tip, .lcd-battery-on { fill: #bdbdbd; }
+.lcd-battery-off { fill: none; }
+.skin-mono .lcd-battery-case { stroke: var(--lcd-ink); }
+.skin-mono .lcd-battery-tip, .skin-mono .lcd-battery-on { fill: var(--lcd-ink); }

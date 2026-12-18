@@ -29,7 +29,9 @@ npx vitest run   # tests du moteur de calcul
 - Infractions (plus de 3 min au-dessus du plafond, ou remontée rapide) : verrouillage SOS en Loisir, avertissement en Tech, interdiction de vol portée à 24 h.
 - Mode surface : heure, intervalle de surface (ou, avant la plongée, logo et version), interdiction de vol (12 h ou 24 h, DAN).
 - Lecture animée, mini-profil cliquable, habillage couleur ou LCD monochrome, température de l'eau.
-- Réglages : GF, air ou nitrox (ppO₂ max et MOD), eau douce ou de mer, altitude, vitesse de remontée, dernier palier à 3 ou 6 m, palier de sécurité.
+- Gaz : nitrox de 21 à 100 % ; un seul gaz en Loisir, quatre en Tech (gaz 2 à 4 actifs ou non), changements automatiques à la MOD, gaz affiché à l'écran et sur les graphiques.
+- Toxicité de l'oxygène : SNC % (tables NOAA, demi-vie 90 min en surface) et OTU (Lambertsen), avec alerte à 80 % / 100 % et 300 OTU.
+- Réglages : GF, ppO₂ max (MOD), eau douce ou de mer, altitude, vitesse de remontée, dernier palier à 3 ou 6 m, palier de sécurité.
 
 **Graphiques**
 - Profil et plafond. Quand le plongeur gère sa remontée, protocole de référence en pointillés et erreurs de procédure en rouge.

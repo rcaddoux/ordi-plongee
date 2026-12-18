@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import type { Dive } from '../model/dive'
+import { gasLabel } from '../model/buhlmann'
 import { type DiveErrors, type ReferenceAscent, referenceDepthAt } from '../model/reference'
 import { fmtMinSec } from '../format'
 import { niceTicks, useWidth } from './useWidth'
@@ -89,6 +90,10 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
     stopLabels.push(sg)
     lastX = cx
   }
+  // Changements de gaz (mode Tech, plusieurs gaz actifs) : point sur la courbe et nom du nouveau gaz
+  const gasSwitches = dive.segments.filter(
+    (sg, i) => i > 0 && sg.kind !== 'surface' && sg.fO2 !== dive.segments[i - 1].fO2,
+  )
   // Paliers du protocole de référence (en retrait, sous la courbe en pointillés)
   const refLabels: { t: number; depth: number; time: number }[] = []
   if (ref) {
@@ -214,6 +219,15 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
           <text key={`r${i}`} x={x(l.t)} y={y(l.depth) + 16} textAnchor="middle" className="stop-label ref-label">
             {l.depth}m·{Math.round(l.time)}'
           </text>
+        ))}
+
+        {gasSwitches.map((sg, i) => (
+          <g key={`g${i}`} className="gas-switch" pointerEvents="none">
+            <circle cx={x(sg.t0)} cy={y(sg.d0)} r={3.5} />
+            <text x={x(sg.t0) - 6} y={y(sg.d0) - 7} textAnchor="end">
+              {gasLabel(sg.fO2)}
+            </text>
+          </g>
         ))}
 
         {stopLabels.map((sg, i) => (

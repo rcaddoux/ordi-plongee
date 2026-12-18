@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ZHL16C } from '../model/zhl16c'
-import { type Settings, ambientPressure, currentGF, depthFromPressure, gfAtDepth, inspiredN2, mValue, mValueGF } from '../model/buhlmann'
+import { type Settings, ambientPressure, currentGF, depthFromPressure, gfAtDepth, inspiredN2, mValue, mValueGF, withGas } from '../model/buhlmann'
 import { type Dive, desaturationStart } from '../model/dive'
 import { fmtMinSec } from '../format'
 import { niceTicks, useWidth } from './useWidth'
@@ -83,6 +83,15 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
     return `${top.join('')}L${x(maxD).toFixed(1)},${y(ambientPressure(maxD, s)).toFixed(1)}L${x(0).toFixed(1)},${y(pSurf).toFixed(1)}Z`
   })()
   const gfSym = s.gfLow === s.gfHigh
+  // ppN₂ inspirée : sur toute la largeur avec le gaz du début de la remontée, puis le long de la remontée
+  // (chaque changement de gaz la fait baisser d'un coup)
+  const inspiredPath = (() => {
+    const g0 = phase[0]?.fO2 ?? s.fO2
+    const pts: [number, number][] = [[maxD, inspiredN2(maxD, withGas(s, g0))]]
+    for (const sm of phase) pts.push([sm.depth, inspiredN2(sm.depth, withGas(s, sm.fO2))])
+    if (phase.length === 0) pts.push([0, inspiredN2(0, s)])
+    return pts.map(([d, p], k) => `${k ? 'L' : 'M'}${x(d).toFixed(1)},${y(p).toFixed(1)}`).join('')
+  })()
 
   const paths = useMemo(
     () =>
@@ -245,7 +254,12 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
                   compartiments affichés (enveloppe supérieure si plusieurs). La M-value réduite y est placée au
                   pourcentage du GF. */}
               {shown.length > 0 && <path d={desatZone} className="desat-zone" />}
-              <line x1={x(0)} x2={x(maxD)} y1={y(inspiredN2(0, s))} y2={y(inspiredN2(maxD, s))} className="ref-dash" />
+              {/* ppN₂ inspirée le long de la remontée : marche vers le bas à chaque changement de gaz */}
+              <path
+                d={inspiredPath}
+                className="ref-dash"
+                fill="none"
+              />
               {/* Pression ambiante : au-dessus, le compartiment est sursaturé */}
               <line x1={x(0)} x2={x(maxD)} y1={y(pSurf)} y2={y(ambientPressure(maxD, s))} className="ref-dot" />
               {/* M-values : droites M = Pamb / b + a */}
@@ -353,8 +367,8 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
               </div>
               <div>Pression ambiante : {ambientPressure(hs.depth, s).toFixed(3)} bar</div>
               <div>
-                ppN₂ inspirée : {inspiredN2(hs.depth, s).toFixed(3)} bar
-                {hs.tissues[hover.i] > inspiredN2(hs.depth, s) ? ' · désaturation' : ' · saturation'}
+                ppN₂ inspirée : {inspiredN2(hs.depth, withGas(s, hs.fO2)).toFixed(3)} bar
+                {hs.tissues[hover.i] > inspiredN2(hs.depth, withGas(s, hs.fO2)) ? ' · désaturation' : ' · saturation'}
               </div>
               <div>
                 Gradient (GF99) :{' '}

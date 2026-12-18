@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ZHL16C } from '../model/zhl16c'
-import { type Settings, inspiredN2 } from '../model/buhlmann'
+import { type Settings, inspiredN2, withGas } from '../model/buhlmann'
 import type { Dive } from '../model/dive'
 import { fmtMinSec } from '../format'
 import { niceTicks, useWidth } from './useWidth'
@@ -30,7 +30,7 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
   const ih = H - M.top - M.bottom
   const maxT = Math.max(1, dive.totalTime)
   const all = dive.samples.flatMap((sm) => sm.tissues)
-  const maxP = Math.max(...all, ...dive.samples.map((sm) => inspiredN2(sm.depth, s))) * 1.05
+  const maxP = Math.max(...all, ...dive.samples.map((sm) => inspiredN2(sm.depth, withGas(s, sm.fO2)))) * 1.05
   const minP = Math.max(0, Math.floor(Math.min(...all) * 2) / 2)
   const x = (v: number) => M.left + (v / maxT) * iw
   const y = (p: number) => M.top + ih - ((p - minP) / (maxP - minP)) * ih
@@ -40,7 +40,7 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
       dive.samples.map((sm, k) => `${k ? 'L' : 'M'}${x(sm.t).toFixed(1)},${y(sm.tissues[i]).toFixed(1)}`).join(''),
     )
     const inspired = dive.samples
-      .map((sm, k) => `${k ? 'L' : 'M'}${x(sm.t).toFixed(1)},${y(Math.max(minP, inspiredN2(sm.depth, s))).toFixed(1)}`)
+      .map((sm, k) => `${k ? 'L' : 'M'}${x(sm.t).toFixed(1)},${y(Math.max(minP, inspiredN2(sm.depth, withGas(s, sm.fO2)))).toFixed(1)}`)
       .join('')
     return { paths, inspired }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,7 +155,7 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
               <i className="sw sw-line" style={{ background: rampColor(hover.i) }} /> Compartiment {hover.i + 1} (
               {ZHL16C[hover.i].ht} min) : <b>{hs.tissues[hover.i].toFixed(3)} bar</b>
             </div>
-            <div>ppN₂ inspirée : {inspiredN2(hs.depth, s).toFixed(3)} bar</div>
+            <div>ppN₂ inspirée : {inspiredN2(hs.depth, withGas(s, hs.fO2)).toFixed(3)} bar</div>
             <div className="tt-hint">cliquer pour s'y placer</div>
           </div>
         )}

@@ -1,4 +1,4 @@
-import type { Settings } from '../model/buhlmann'
+import { type Settings, availableGases, gasLabel, gasMod } from '../model/buhlmann'
 import type { ComputerReadout, Dive } from '../model/dive'
 import { fmtMinSec, pct } from '../format'
 
@@ -13,6 +13,9 @@ interface Props {
 export function AscentPanel({ r, dive, s, tech }: Props) {
   // Verrouillage SOS : mode Loisir uniquement
   const locked = r.sos && !tech
+  /** Plusieurs gaz actifs (mode Tech) : le gaz de chaque palier est indiqué */
+  const gases = availableGases(s)
+  const multi = gases.length > 1
   return (
     <div className="ascent-panel" id="ascent-tabpanel" role="tabpanel" aria-labelledby="tab-ascent">
       {locked && <p className="muted">Ordinateur verrouillé (SOS) : aucun protocole de décompression n’est proposé.</p>}
@@ -39,6 +42,7 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
                 <tr>
                   <th>Palier</th>
                   <th>Durée</th>
+                  {multi && <th>Gaz</th>}
                   {tech && <th>GF pour en sortir</th>}
                 </tr>
               </thead>
@@ -57,6 +61,7 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
                             {sg.d0} m{st ? '' : ' (sécurité)'}
                           </td>
                           <td>{Math.round(sg.duration)} min</td>
+                          {multi && <td>{gasLabel(sg.fO2)}</td>}
                           {tech && <td>{st ? `${pct(st.gf)} %` : '—'}</td>}
                         </tr>
                       )
@@ -67,6 +72,16 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
           )}
           <p className="note">
             DTR : {Math.round(dive.finalPlan.tts)} min.
+            {multi && (
+              <>
+                {' '}Changement de gaz automatique, à la MOD :{' '}
+                {gases
+                  .slice(1)
+                  .map((g) => `${gasLabel(g)} à ${Math.floor(gasMod(g, s))} m`)
+                  .join(', ')}
+                .
+              </>
+            )}
             {tech && (
               <>
                 {' '}Le GF passe linéairement de {pct(s.gfLow)} % au premier palier

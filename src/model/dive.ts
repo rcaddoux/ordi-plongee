@@ -13,8 +13,15 @@ import {
   planAscent,
   roundToStop,
   surfaceGF,
+  gasPieces,
   updateTissues,
+  withGas,
 } from './buhlmann'
+
+import { type OxygenLoad, updateOxygen } from './oxygen'
+
+/** Fraction d'O₂ de l'air, respiré en surface après la plongée */
+const F_O2_AIR = 0.21
 
 /**
  * Segment du profil saisi par l'utilisateur : on part de la profondeur atteinte à la fin
@@ -47,6 +54,8 @@ export interface Segment {
   tissues0: Tissues
   /** Le segment fait partie de la remontée calculée par l'ordinateur */
   planned: boolean
+  /** Gaz respiré (fraction d'O₂) */
+  fO2: number
 }
 
 export interface Sample {
@@ -64,6 +73,12 @@ export interface Sample {
   stopRemaining: number
   /** Ancre GF (profondeur du premier palier atteint), conservée pendant la remontée */
   anchor: number
+  /** Gaz respiré (fraction d'O₂) */
+  fO2: number
+  /** SNC cumulé (fraction : 1 = 100 %) */
+  cns: number
+  /** OTU cumulées */
+  otu: number
 }
 
 export interface Dive {
@@ -147,12 +162,22 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
   let t = 0
   let d = 0
   let tissues = initialTissues(s)
+  // Gaz respiré : le gaz 1 au départ, puis changements automatiques (voir gasPieces)
+  let gas = s.fO2
 
   const push = (kind: SegmentKind, d1: number, duration: number, planned = false) => {
     if (duration <= 1e-9) return
-    segments.push({ kind, t0: t, t1: t + duration, d0: d, d1, tissues0: tissues, planned })
-    tissues = updateTissues(tissues, d, d1, duration, s)
-    t += duration
+    // En surface, après la plongée, le plongeur respire de l'air
+    const g =
+      kind === 'surface'
+        ? { pieces: [{ d0: d, d1, duration, fO2: F_O2_AIR }], fO2: gas }
+        : gasPieces(d, d1, duration, gas, s)
+    for (const pc of g.pieces) {
+      segments.push({ kind, t0: t, t1: t + pc.duration, d0: pc.d0, d1: pc.d1, tissues0: tissues, planned, fO2: pc.fO2 })
+      tissues = updateTissues(tissues, pc.d0, pc.d1, pc.duration, withGas(s, pc.fO2))
+      t += pc.duration
+    }
+    gas = g.fO2
     d = d1
   }
   for (const sg of profile) {
@@ -164,7 +189,7 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
 
   let finalPlan: AscentPlan | null = null
   if (finalAscent === 'computer' && d > 0) {
-    finalPlan = planAscent(tissues, d, s)
+    finalPlan = planAscent(tissues, d, s, 0, gas)
     for (const sg of finalPlan.segments) push(planKindToSegment(sg.kind), sg.d1, sg.duration, true)
   } else if (d > 0) {
     // Profil ne finissant pas en surface : remontée directe à la vitesse maximale
@@ -194,8 +219,14 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
   const n = Math.round(t / SAMPLE_STEP)
   let active: { depth: number; remaining: number } | null = null
   let anchor = 0
+  // Toxicité de l'oxygène : cumulée entre deux échantillons avec la ppO₂ moyenne
+  let oxygen: OxygenLoad = { cns: 0, otu: 0 }
+  let prevPpO2 = 0
   for (let i = 0; i <= n; i++) {
     const st = stateAt(dive, i * SAMPLE_STEP, s)
+    const ppO2 = ambientPressure(st.depth, s) * st.fO2
+    if (i > 0) oxygen = updateOxygen(oxygen, (prevPpO2 + ppO2) / 2, SAMPLE_STEP)
+    prevPpO2 = ppO2
     const seg = dive.segments[st.segIndex]
     if (seg?.planned) {
       active = null
@@ -207,12 +238,12 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
         else if (!opts.keepUnfinishedStop && !atStopDepth(st.depth, active.depth)) {
           // Mode Tech, palier quitté trop tôt (infraction en cours) : il reste exigé tant que les tissus l'imposent.
           // En mode Loisir, il reste exigé jusqu'à ce que le plongeur y redescende et le termine.
-          const first = needsDeco(st.tissues, s) ? planAscent(st.tissues, st.depth, s, anchor).stops[0] : undefined
+          const first = needsDeco(st.tissues, s) ? planAscent(st.tissues, st.depth, s, anchor, st.fO2).stops[0] : undefined
           if (!first || first.depth < active.depth - 1e-9) active = null
         }
       }
       if (!active && st.t < surfaceTime - 1e-9 && needsDeco(st.tissues, s)) {
-        const first = planAscent(st.tissues, st.depth, s, anchor).stops[0]
+        const first = planAscent(st.tissues, st.depth, s, anchor, st.fO2).stops[0]
         if (first && st.depth <= first.depth + STOP_ARRIVAL) {
           active = { depth: first.depth, remaining: first.time }
           anchor = Math.max(anchor, first.depth)
@@ -227,6 +258,9 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
       stopDepth: active?.depth ?? 0,
       stopRemaining: active ? Math.max(0, active.remaining) : 0,
       anchor,
+      fO2: st.fO2,
+      cns: oxygen.cns,
+      otu: oxygen.otu,
     })
   }
 
@@ -281,24 +315,26 @@ export interface DiveState {
   ceiling: number
   /** Ancre GF figée pendant la remontée planifiée */
   anchor: number
+  /** Gaz respiré (fraction d'O₂) */
+  fO2: number
 }
 
 /** État exact (Schreiner) à l'instant t. */
 export function stateAt(dive: Dive, tRaw: number, s: Settings): DiveState {
   const t = Math.min(Math.max(0, tRaw), dive.totalTime)
   if (dive.segments.length === 0) {
-    return { t, depth: 0, tissues: initialTissues(s), segIndex: -1, verticalSpeed: 0, ceiling: 0, anchor: 0 }
+    return { t, depth: 0, tissues: initialTissues(s), segIndex: -1, verticalSpeed: 0, ceiling: 0, anchor: 0, fO2: s.fO2 }
   }
   const segIndex = segmentIndexAt(dive, t)
   const sg = dive.segments[segIndex]
   const dt = Math.min(t - sg.t0, sg.t1 - sg.t0)
   const frac = sg.t1 > sg.t0 ? dt / (sg.t1 - sg.t0) : 0
   const depth = sg.d0 + (sg.d1 - sg.d0) * frac
-  const tissues = updateTissues(sg.tissues0, sg.d0, depth, dt, s)
+  const tissues = updateTissues(sg.tissues0, sg.d0, depth, dt, withGas(s, sg.fO2))
   const verticalSpeed = sg.t1 > sg.t0 ? (sg.d0 - sg.d1) / (sg.t1 - sg.t0) : 0
   const anchor = sg.planned && dive.finalPlan ? dive.finalPlan.anchor : 0
   const ceiling = ceilingGF(tissues, s, anchor)
-  return { t, depth, tissues, segIndex, verticalSpeed, ceiling, anchor }
+  return { t, depth, tissues, segIndex, verticalSpeed, ceiling, anchor, fO2: sg.fO2 }
 }
 
 // ---------------------------------------------------------------------------
@@ -332,6 +368,10 @@ export interface ComputerReadout {
   /** Palier de sécurité restant (aussi intercalé dans une remontée avec paliers) */
   safetyStop: { depth: number; time: number; runtime: number; current: boolean } | null
   ppO2: number
+  /** SNC cumulé (fraction : 1 = 100 %) */
+  cns: number
+  /** OTU cumulées */
+  otu: number
   /** GF de surface maximal (%) et compartiment directeur */
   surfGF: number
   leading: number
@@ -387,7 +427,7 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     const time = Math.max(0, sm.stopRemaining - (atStop ? state.t - sm.t : 0))
     if (time > 1e-6) activeStop = { depth: sm.stopDepth, time, atStop }
   }
-  const ndl = deco ? 0 : noDecoLimit(state.tissues, state.depth, s)
+  const ndl = deco ? 0 : noDecoLimit(state.tissues, state.depth, withGas(s, state.fO2))
 
   let stops: RemainingStop[] = []
   let tts = 0
@@ -417,7 +457,7 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     }
   } else if (phase === 'dive' && surfaceSince === null) {
     // Calcul en temps réel : « que se passerait-il si je remontais maintenant ? »
-    const plan = planAscent(state.tissues, state.depth, s, sm.anchor)
+    const plan = planAscent(state.tissues, state.depth, s, sm.anchor, state.fO2)
     tts = plan.tts
     let runtime = state.t
     for (const sg of plan.segments) {
@@ -460,7 +500,8 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     tts,
     stops,
     safetyStop,
-    ppO2: pAmb * s.fO2,
+    ppO2: pAmb * state.fO2,
+    ...oxygenAt(dive, state.t),
     surfGF,
     leading,
     gf99,
@@ -470,6 +511,17 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     sos,
     sosReason: sos ? dive.sosReason : null,
   }
+}
+
+/** SNC et OTU à l'instant t, interpolés entre les deux échantillons qui l'encadrent. */
+export function oxygenAt(dive: Dive, t: number): OxygenLoad {
+  const sm = dive.samples
+  if (sm.length === 0) return { cns: 0, otu: 0 }
+  const k = Math.min(sm.length - 1, Math.max(0, Math.floor(t / SAMPLE_STEP + 1e-9)))
+  const a = sm[k]
+  const b = sm[Math.min(sm.length - 1, k + 1)]
+  const f = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0
+  return { cns: a.cns + (b.cns - a.cns) * f, otu: a.otu + (b.otu - a.otu) * f }
 }
 
 /** Premier palier qui serait demandé avec le GF bas (pour info pédagogique). */

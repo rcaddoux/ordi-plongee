@@ -13,6 +13,7 @@ import {
   planAscent,
   roundToStop,
   surfaceGF,
+  desaturationTime,
   gasPieces,
   updateTissues,
   withGas,
@@ -358,6 +359,8 @@ export interface ComputerReadout {
   surfaceSince: number | null
   /** Interdiction de vol restante (min), 0 si aucune */
   noFlyRemaining: number
+  /** Temps de désaturation restant (min) si le plongeur reste en surface, 0 si désaturé */
+  desat: number
   maxDepth: number
   ndl: number
   deco: boolean
@@ -493,6 +496,7 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     phase,
     surfaceSince,
     noFlyRemaining,
+    desat: desaturationTime(state.tissues, s),
     maxDepth,
     ndl,
     deco,

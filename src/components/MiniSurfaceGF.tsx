@@ -22,7 +22,8 @@ const VH = 56
  * la couleur des barres suffit (bleu : se charge, vert : se désature, orange : au-delà du GF haut).
  * Même lecture que le graphique « % M-value surface » du pavé des compartiments.
  * En version simplifiée (écran de surface après la plongée, où tous les compartiments se désaturent),
- * les barres sont d'une seule couleur et seul le dépassement du GF haut reste signalé.
+ * les barres sont d'une seule couleur et seul le dépassement du GF haut reste signalé, avec un trait
+ * horizontal au niveau du GF haut.
  */
 export function MiniSurfaceGF({ tissues, depth, s, leading, simple = false }: Props) {
   const pi = inspiredN2(depth, s)
@@ -57,6 +58,10 @@ export function MiniSurfaceGF({ tissues, depth, s, leading, simple = false }: Pr
             />
           )
         })}
+        {/* Écran de surface : repère du GF haut, seuil au-delà duquel une barre passe en orange */}
+        {simple && (
+          <line x1={0} x2={VW} y1={y(gfHigh)} y2={y(gfHigh)} className="mini-gf" vectorEffect="non-scaling-stroke" />
+        )}
       </svg>
     </div>
   )

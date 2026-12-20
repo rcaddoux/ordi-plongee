@@ -330,6 +330,25 @@ export function surfaceGF(i: number, p: number, s: Settings): number {
   return ((p - ps) / (mValue(i, ps) - ps)) * 100
 }
 
+/**
+ * Écart (bar) à l'équilibre avec l'air en surface en deçà duquel un compartiment est considéré
+ * comme désaturé : la tension résiduelle ne pèse plus sur la plongée suivante.
+ */
+export const DESAT_TOLERANCE = 0.02
+
+/**
+ * Temps de désaturation (min) : durée, en surface à l'air, pour que chaque compartiment revienne
+ * à moins de DESAT_TOLERANCE de l'équilibre. Calcul exact par l'équation de Haldane (pression
+ * inspirée constante) ; 0 si tous les compartiments sont déjà désaturés.
+ */
+export function desaturationTime(tissues: Tissues, s: Settings): number {
+  const pi = (s.surfacePressure - P_H2O) * F_N2_AIR
+  return tissues.reduce((t, p, i) => {
+    const excess = p - pi
+    return excess > DESAT_TOLERANCE ? Math.max(t, Math.log(excess / DESAT_TOLERANCE) / K[i]) : t
+  }, 0)
+}
+
 /** GF actuel d'un compartiment (%) à la pression ambiante courante (« GF99 »). */
 export function currentGF(i: number, p: number, pAmb: number): number {
   return ((p - pAmb) / (mValue(i, pAmb) - pAmb)) * 100

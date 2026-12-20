@@ -650,7 +650,10 @@ export function UserGuide({ open, section, onClose }: Props) {
           <summary>Mode surface et interdiction de vol</summary>
           <ul>
             <li>
-              Avant l'immersion, l'ordinateur est en mode surface et affiche l'heure. Les tissus sont à
+              Avant l'immersion, l'ordinateur est en mode surface et affiche l'heure, le logo, le nom DÉCO·SIM et la
+              version du simulateur. En dessous, une liste de contrôle rappelle les réglages : <b>GAZ</b> (gaz 1, suivi
+              du nombre de gaz supplémentaires actifs en mode Tech), <b>MOD</b> du gaz 1 (au nitrox),{' '}
+              <b>PRUDENCE</b> (Loisir) ou <b>GF</b> bas/haut (Tech) et <b>ALARMES</b> sonores. Les tissus sont à
               l'équilibre avec l'air en surface. L'horloge est simulée : la mise à l'eau a lieu à l'heure d'ouverture
               de la page.
             </li>
@@ -659,13 +662,19 @@ export function UserGuide({ open, section, onClose }: Props) {
               L'écran affiche alors <b>EN SURFACE</b> pendant 2 minutes, puis repasse en mode surface.
             </li>
             <li>
-              Le mode surface affiche l'<b>intervalle de surface</b> et le temps d'<b>interdiction de vol</b> (« no
-              fly ») : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou une
-              infraction (recommandations DAN). Ce temps s'affiche en haut à droite de l'écran, précédé d'un avion
-              ✈, seulement lorsqu'une interdiction de vol est en cours. En bas de l'écran, une version simplifiée du graphique
-              « % M-value surface » montre la désaturation des 16 compartiments : une barre par compartiment, d'une
-              seule couleur, en orange si elle dépasse encore le GF haut. Avant la plongée, sans intervalle de surface, l'écran affiche à la place le logo, le nom
-              DÉCO·SIM et la version du simulateur.
+              Le mode surface affiche l'<b>intervalle de surface</b> (il clignote trois fois au passage en mode surface
+              pendant la lecture) et, en haut à droite, le temps d'<b>interdiction de vol</b> (<b>NO FLY</b>, précédé
+              d'un avion ✈) : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou
+              une infraction (recommandations DAN). Une ligne résume la dernière plongée : profondeur maximale
+              (<b>MAX</b>), <b>DURÉE</b> et, au nitrox, <b>SNC</b> résiduel (il diminue de moitié toutes les 90 minutes).
+            </li>
+            <li>
+              En bas de l'écran, une version simplifiée du graphique « % M-value surface » montre la désaturation des 16
+              compartiments : une barre par compartiment, d'une seule couleur, en orange si elle dépasse encore le GF
+              haut, marqué par un trait pointillé. Au-dessus, <b>SATURATION</b> donne le % M-value surface du
+              compartiment directeur et <b>DESAT</b> le temps de désaturation : durée, en restant en surface, pour que
+              chaque compartiment revienne à moins de 0,02 bar de l'équilibre avec l'air. Contrairement à
+              l'interdiction de vol, forfaitaire, ce temps découle du modèle de Bühlmann.
             </li>
           </ul>
         </details>

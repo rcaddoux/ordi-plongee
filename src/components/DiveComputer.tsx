@@ -208,6 +208,22 @@ export function DiveComputer({
   }, [gas, t, playing, inDive])
   useEffect(() => () => window.clearTimeout(gasTimer.current), [])
 
+  // Passage en mode surface pendant la lecture : l'intervalle de surface clignote trois fois
+  const surfaceMode = r.phase === 'surface'
+  const [surfaceNotice, setSurfaceNotice] = useState(false)
+  const prevSurface = useRef({ surfaceMode, t })
+  const surfaceTimer = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const prev = prevSurface.current
+    prevSurface.current = { surfaceMode, t }
+    const forward = t > prev.t && t - prev.t < 1
+    if (!surfaceMode || prev.surfaceMode || !playing || !forward) return
+    setSurfaceNotice(true)
+    window.clearTimeout(surfaceTimer.current)
+    surfaceTimer.current = window.setTimeout(() => setSurfaceNotice(false), 2400)
+  }, [surfaceMode, t, playing])
+  useEffect(() => () => window.clearTimeout(surfaceTimer.current), [])
+
   const mix = gasLabel(gas)
   /**
    * Plongée à l'air : aucun gaz utilisable n'est enrichi en oxygène. MOD, SNC et OTU sont alors masqués ;
@@ -333,6 +349,10 @@ export function DiveComputer({
   if (r.phase === 'pre' || r.phase === 'surface') {
     const clock = clockAt(clockStart, state.t)
     const after = r.phase === 'surface'
+    const interval = fmtHourMin(r.surfaceSince ?? 0).split(':')
+    /** Saturation du compartiment directeur (% M-value surface), nulle une fois sous la pression ambiante */
+    const surfSat = Math.max(0, Math.round(r.surfGF))
+    const gases = availableGases(s)
     return (
       <div className={rootClass} role="group" aria-label="Écran de l'ordinateur de plongée (mode surface)">
         <div className="computer-bezel">
@@ -351,18 +371,26 @@ export function DiveComputer({
                 <div className="lcd-big">{clock.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
               </div>
               {/* Interdiction de vol : affichée seulement quand elle est en cours */}
-              <div className="lcd-cell lcd-right">
+              <div className="lcd-cell lcd-right lcd-nofly">
                 {after && r.noFlyRemaining > 0 && (
-                  <div className="lcd-big lcd-nofly-value">
-                    <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}
-                  </div>
+                  <>
+                    <div className="lcd-label" aria-hidden="true">NO FLY</div>
+                    <div className="lcd-big lcd-nofly-value">
+                      <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}
+                    </div>
+                  </>
                 )}
               </div>
             </div>
-            {after && r.surfaceSince !== null && r.surfaceSince > 0 ? (
-              <div className="lcd-main">
+            {after && r.surfaceSince !== null ? (
+              <div className={`lcd-main${surfaceNotice ? ' lcd-main-notice' : ''}`}>
                 <div className="lcd-label">INTERVALLE SURFACE</div>
-                <div className="lcd-huge">{fmtHourMin(r.surfaceSince)}</div>
+                <div className="lcd-huge">
+                  {/* Pendant la lecture, les deux-points battent la seconde, comme une montre */}
+                  {interval[0]}
+                  <span className={playing ? 'lcd-colon-blink' : ''}>:</span>
+                  {interval[1]}
+                </div>
               </div>
             ) : (
               // Pas d'intervalle de surface (avant la plongée) : logo, nom et version de l'application
@@ -374,20 +402,67 @@ export function DiveComputer({
                 </div>
               </div>
             )}
-            {/* Fin de plongée : % M-value surface simplifié, pour suivre la désaturation */}
-            <div className="lcd-surface-mini">
-              {after && (
-                <MiniSurfaceGF tissues={state.tissues} depth={0} s={withGas(s, 0.21)} leading={r.leading} simple />
-              )}
-            </div>
-            <div className="lcd-infraction">
-              {after && r.sos && (
-                <>
-                  <span className="lcd-sos-msg">⚠ INFRACTION</span>{' '}
-                  {r.sosReason === 'fast-ascent' ? 'REMONTÉE RAPIDE' : 'PALIER NON RESPECTÉ'}
-                </>
-              )}
-            </div>
+            {after ? (
+              <>
+                {/* Résumé de la dernière plongée, et SNC résiduel au nitrox */}
+                <div className="lcd-info lcd-lastdive" aria-label="Dernière plongée">
+                  <span>
+                    <span className="lcd-label">MAX</span>
+                    {r.maxDepth.toFixed(1)}m
+                  </span>
+                  <span>
+                    <span className="lcd-label">DURÉE</span>
+                    {Math.floor(diveTime)}'
+                  </span>
+                  {!airOnly && (
+                    <span className={r.cns >= CNS_WARNING ? 'lcd-warn-text' : ''}>
+                      <span className="lcd-label">SNC</span>
+                      {Math.round(r.cns * 100)}%
+                    </span>
+                  )}
+                </div>
+                {/* Désaturation : % M-value surface simplifié, saturation du directeur et temps restant */}
+                <div className="lcd-surface-mini">
+                  <div className="lcd-surface-head">
+                    <span className={surfSat > s.gfHigh * 100 ? 'lcd-warn-text' : ''}>
+                      <span className="lcd-label">SATURATION</span>
+                      {surfSat}%
+                    </span>
+                    <span>
+                      <span className="lcd-label">DESAT</span>
+                      {r.desat > 0 ? fmtHourMin(Math.ceil(r.desat)) : '--'}
+                    </span>
+                  </div>
+                  <MiniSurfaceGF tissues={state.tissues} depth={0} s={withGas(s, 0.21)} leading={r.leading} simple />
+                </div>
+                {/* Infraction (mode Tech seulement : en Loisir, l'ordinateur est verrouillé) */}
+                {tech && (
+                  <div className="lcd-infraction">
+                    {r.sos && (
+                      <>
+                        <span className="lcd-sos-msg">⚠ INFRACTION</span>{' '}
+                        {r.sosReason === 'fast-ascent' ? 'REMONTÉE RAPIDE' : 'PALIER NON RESPECTÉ'}
+                      </>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              // Avant la plongée : liste de contrôle des réglages
+              <div className="lcd-row lcd-grid lcd-predive" aria-label="Réglages avant la plongée">
+                <Cell
+                  label="GAZ"
+                  value={gases.length > 1 ? `${gasLabel(s.fO2)}+${gases.length - 1}` : gasLabel(s.fO2)}
+                />
+                {!airOnly && <Cell label="MOD" value={`${Math.floor(gasMod(s.fO2, s))}m`} />}
+                {tech ? (
+                  <Cell label="GF" value={`${pct(s.gfLow)}/${pct(s.gfHigh)}`} />
+                ) : (
+                  <Cell label="PRUDENCE" value={recPreset} />
+                )}
+                <Cell label="ALARMES" value={sound ? 'ON' : 'OFF'} />
+              </div>
+            )}
           </div>
           {controls}
         </div>

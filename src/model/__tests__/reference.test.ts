@@ -11,13 +11,13 @@ const seg = (list: [number, number][]) => list.map(([depth, duration]) => ({ dep
 
 describe('protocole de référence', () => {
   test("absent quand l'ordinateur gère toute la remontée", () => {
-    for (const t of ["45' / 20m", "15' / 40m", "13' / 50m"]) expect(referenceAscent(demo(t), s)).toBeNull()
+    for (const t of ["Plongée longue – 90' à 12 m", "Plongée profonde – 13' à 50 m", "NDL dépassé – 16' à 30 m"]) expect(referenceAscent(demo(t), s)).toBeNull()
   })
 
   test.each([
-    ["15' / 40m - Alarme de vitesse", 15, 40],
-    ["10' / 60m - Alarme de palier", 10, 60],
-    ["10' / 60m - Paliers non exécutés", 10, 60],
+    ["Alarme de vitesse – 15' à 40 m", 15, 40],
+    ["Alarme de palier – 10' à 60 m", 10, 60],
+    ["Paliers non exécutés – 10' à 60 m", 10, 60],
   ])('%s : part de la fin du fond', (title, t0, depth) => {
     const ref = referenceAscent(demo(title), s)!
     expect(ref.t0).toBeCloseTo(t0)
@@ -43,12 +43,12 @@ describe('protocole de référence', () => {
 
 describe('erreurs de procédure', () => {
   test('plongée suivie par l’ordinateur : aucune erreur', () => {
-    const e = diveErrors(demo("15' / 40m"), s)
+    const e = diveErrors(demo("NDL dépassé – 16' à 30 m"), s)
     expect(e.fastAscents).toHaveLength(0)
     expect(e.aboveCeiling).toHaveLength(0)
   })
   test('remontée trop rapide et paliers non exécutés', () => {
-    const e = diveErrors(demo("10' / 60m - Paliers non exécutés"), s)
+    const e = diveErrors(demo("Paliers non exécutés – 10' à 60 m"), s)
     expect(e.fastAscents.length).toBeGreaterThan(0)
     expect(e.aboveCeiling.length).toBeGreaterThan(0)
   })

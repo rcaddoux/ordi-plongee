@@ -4,10 +4,12 @@ import { SettingsPanel, type SettingsTab } from './SettingsPanel'
 interface Props extends Omit<ComponentProps<typeof SettingsPanel>, 'tab' | 'onTab'> {
   open: boolean
   onClose: () => void
+  /** Démonstration ou profil mémorisé chargé avec ses réglages : les réglages affichés sont les siens, temporaires */
+  profileSettings?: { title: string; demo: boolean }
 }
 
 /** Fenêtre modale « Réglages de l'ordinateur », ouverte depuis l'engrenage de l'ordinateur. */
-export function SettingsDialog({ open, onClose, ...panel }: Props) {
+export function SettingsDialog({ open, onClose, profileSettings, ...panel }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState<SettingsTab>('calcul')
   useEffect(() => {
@@ -33,6 +35,22 @@ export function SettingsDialog({ open, onClose, ...panel }: Props) {
           ✕
         </button>
       </div>
+      {open && profileSettings && (
+        <p className="settings-profile-note">
+          {profileSettings.demo ? (
+            <>
+              Réglages de la démonstration « {profileSettings.title} ». Vos modifications ne valent que pour elle :
+              vos propres réglages reviennent dès que vous chargez un autre profil, dessinez ou effacez le profil.
+            </>
+          ) : (
+            <>
+              Réglages mémorisés avec le profil « {profileSettings.title} ». Vos modifications ne valent que pour
+              lui ; pour les conserver avec le profil, mémorisez-le à nouveau. Vos propres réglages reviennent dès que
+              vous chargez un autre profil, dessinez ou effacez le profil.
+            </>
+          )}
+        </p>
+      )}
       {open && <SettingsPanel {...panel} tab={tab} onTab={setTab} />}
     </dialog>
   )

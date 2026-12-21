@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS, type Settings, gasMod } from '../model/buhlmann'
 import { type DisplayMode, REC_PRESETS, type RecPreset } from '../model/modes'
-import { pct } from '../format'
+import { fmtNum, pct } from '../format'
 import { NumField } from './NumField'
 
 /** Nom d'un mélange pour les réglages : Air, Nitrox 32, Oxygène */
@@ -142,7 +142,10 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
               GF bas fixe la profondeur du premier palier (plus il est bas, plus on s'arrête profond). GF haut fixe la
               sursaturation acceptée en sortie (plus il est bas, plus les paliers peu profonds sont longs).
             </p>
-            {s.gfLow !== s.gfHigh ? (
+            {s.decoGases.some((g) => g.active) ? (
+              // Plongée multigaz (gaz de décompression actifs) : GF asymétriques d'usage, pas de conseil
+              null
+            ) : s.gfLow !== s.gfHigh ? (
               <div className="callout info">
                 <b>Conseil :</b> pour les plongées à l'air ou au nitrox, des GF symétriques (GF bas = GF haut, par exemple
                 85/85) sont préférables. Ce n'est qu'une recommandation : les GF asymétriques restent utilisables.
@@ -228,7 +231,7 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
                 <select value={s.maxPpO2} onChange={(e) => set('maxPpO2', Number(e.target.value))}>
                   {[1.2, 1.3, 1.4, 1.5, 1.6].map((v) => (
                     <option key={v} value={v}>
-                      {v.toFixed(1).replace('.', ',')} bar
+                      {fmtNum(v, 1)} bar
                     </option>
                   ))}
                 </select>

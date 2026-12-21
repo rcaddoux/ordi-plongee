@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 /** Affichage d'un nombre à 2 décimales au plus, avec la virgule française. */
-const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+const fmtInput = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
 
 /** Lecture d'une saisie avec virgule ou point décimal ; NaN si invalide. */
 const parseNum = (s: string) => (/^\s*-?\d*([.,]\d*)?\s*$/.test(s) && /\d/.test(s) ? parseFloat(s.replace(',', '.')) : NaN)
@@ -48,7 +48,7 @@ export function NumField({ value, onChange, min, max, step = 1, ariaLabel, title
       aria-label={ariaLabel}
       title={title}
       className={className}
-      value={draft ?? fmtNum(value)}
+      value={draft ?? fmtInput(value)}
       onFocus={(e) => {
         const el = e.currentTarget
         requestAnimationFrame(() => el.select())
@@ -66,7 +66,7 @@ export function NumField({ value, onChange, min, max, step = 1, ariaLabel, title
           const cur = draft !== null && Number.isFinite(parseNum(draft)) ? parseNum(draft) : value
           const d = (e.shiftKey ? step / 10 : step) * (e.key === 'ArrowUp' ? 1 : -1)
           const c = commit(cur + d)
-          setDraft(fmtNum(c))
+          setDraft(fmtInput(c))
         } else if (e.key === 'Enter') {
           e.preventDefault()
           setDraft(null)

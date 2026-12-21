@@ -19,7 +19,7 @@ npx vitest run   # tests du moteur de calcul
 - Onglet « Dessin » (par défaut) : profil tracé à main levée (souris, doigt, stylet) et converti en segments (`src/model/sketch.ts`) ; sommets déplaçables, ajoutés d'un clic sur le tracé, supprimés d'un double-clic (ou double appui), ajustables au clavier ; profil utilisable ou mémorisable directement.
 - Onglet « Segments » : saisie segment par segment (profondeur finale, durée ou vitesse liées), temps cumulé, alerte de vitesse de remontée ; saisie au clavier possible ; bouton « Effacer » pour tout supprimer.
 - Si le profil ne finit pas en surface, l'ordinateur calcule et effectue la remontée. L'onglet « Remontée » détaille ce protocole et la DTR.
-- Profils mémorisés et sept démonstrations (`src/model/demos.ts`), chargés depuis le bouton ⏏ du boîtier.
+- Profils mémorisés (avec les réglages de l'ordinateur, appliqués le temps du profil) et quatorze démonstrations (`src/model/demos.ts`), chargés depuis le bouton ⏏ du boîtier. Chaque démonstration a ses réglages (Loisir P1 à l'air par défaut, ou nitrox, prudence, mode Tech et gaz de déco qu'elle impose), appliqués le temps de la démonstration sans modifier ceux de l'utilisateur.
 
 **Ordinateur**
 - Deux modes :

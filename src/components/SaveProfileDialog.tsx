@@ -63,6 +63,7 @@ export function SaveProfileDialog({ open, initialTitle, scenarios, onCancel, onS
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
+        <p className="hint">Les réglages actuels de l'ordinateur (mode, prudence, gaz…) sont mémorisés avec le profil.</p>
         {exists && <p className="hint">Un profil porte déjà ce titre : il sera remplacé.</p>}
         <div className="modal-actions">
           <button type="button" className="btn" onClick={onCancel}>

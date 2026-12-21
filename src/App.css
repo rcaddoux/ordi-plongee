@@ -21,7 +21,24 @@
   align-items: start;
 }
 .col-computer { grid-area: computer; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 821px) {
+  .col-computer { position: sticky; top: var(--sticky-top, 12px); }
+}
+.settings-profile-note {
+  margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; font-size: 0.85rem;
+  border: 1px solid rgba(51, 140, 237, 0.55); background: rgba(51, 140, 237, 0.1);
+}
 .col-charts { grid-area: charts; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.charts-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 16px;
+}
+/* Côte à côte, les deux pavés ont la même hauteur et leurs graphiques sont calés en bas, axes alignés.
+   Un pavé replié garde sa hauteur de titre. */
+.charts-pair > .chart { min-width: 0; display: flex; flex-direction: column; }
+.charts-pair > .chart > .legend, .charts-pair > .chart > .chart-body { margin-top: auto; }
+.charts-pair > .chart:has(.chev-closed) { align-self: start; }
 
 @media (max-width: 820px) {
   .app { padding: 10px; }
@@ -116,6 +133,10 @@ table.data th { text-align: left; color: var(--text-secondary); font-weight: 500
 table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 .leading-row td { background: rgba(51, 140, 237, 0.14); }
 .table-wrap { overflow-x: auto; margin-top: 10px; }
+/* Corps d'un graphique : en mode tableau, hauteur du graphique imposée et défilement dans le tableau */
+.chart-body { display: flex; flex-direction: column; min-height: 0; }
+.chart-body > .table-wrap { flex: 1; min-height: 0; overflow: auto; }
+.chart-body > .table-wrap thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-1); }
 
 .callout { border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 0.9rem; border: 1px solid; }
 .callout .sub { color: var(--text-secondary); margin-top: 4px; font-size: 0.85rem; }

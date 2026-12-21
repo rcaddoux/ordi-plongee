@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ZHL16C } from '../model/zhl16c'
 import {
   type Settings,
@@ -13,7 +13,7 @@ import {
 import { niceTicks, useWidth } from './useWidth'
 import { PanelTitle } from './Collapsible'
 import { useCollapsed } from './useCollapsed'
-import { fmtMinSec } from '../format'
+import { fmtMinSec, fmtNum } from '../format'
 
 interface Props {
   tissues: Tissues
@@ -48,6 +48,17 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
   const [hover, setHover] = useState<number | null>(null)
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [collapsed, toggle] = useCollapsed()
+  // Hauteur du graphique (légende comprise), mesurée hors tableau : le tableau la reprend et défile,
+  // pour que le pavé ne change pas de taille en passant d'un onglet à l'autre.
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [bodyH, setBodyH] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const el = bodyRef.current
+    if (!el || mode === 'table') return
+    const ro = new ResizeObserver(() => setBodyH(Math.round(el.getBoundingClientRect().height)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [mode, collapsed])
 
   const pAmb = ambientPressure(depth, s)
   const pi = inspiredN2(depth, s)
@@ -106,7 +117,11 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
       </div>
 
       {!collapsed && (
-        <>
+        <div
+          className="chart-body"
+          ref={bodyRef}
+          style={mode === 'table' && bodyH !== null ? { height: bodyH } : undefined}
+        >
       {mode !== 'table' && (
         <>
           <div className="legend">
@@ -130,7 +145,7 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
                 <g key={v}>
                   <line x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} className="grid" />
                   <text x={M.left - 6} y={y(v) + 4} textAnchor="end" className="axis-text">
-                    {mode === 'gf' ? `${v}%` : v.toFixed(1)}
+                    {mode === 'gf' ? `${v}%` : fmtNum(v, 1)}
                   </text>
                 </g>
               ))}
@@ -191,11 +206,11 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
                 <div className="tt-title">
                   Compartiment {hv.i + 1} · {ZHL16C[hv.i].ht} min
                 </div>
-                <div>ppN₂ tissu : <b>{hv.p.toFixed(3)} bar</b></div>
-                <div>ppN₂ inspirée : {hv.pi.toFixed(3)} bar</div>
+                <div>ppN₂ tissu : <b>{fmtNum(hv.p, 3)} bar</b></div>
+                <div>ppN₂ inspirée : {fmtNum(hv.pi, 3)} bar</div>
                 <div>a = {ZHL16C[hv.i].a} · b = {ZHL16C[hv.i].b}</div>
-                <div>M-value surface : {hv.m0.toFixed(3)} bar</div>
-                <div>{tech ? 'Limite GF haut' : 'Limite de prudence'} : {hv.limit.toFixed(3)} bar</div>
+                <div>M-value surface : {fmtNum(hv.m0, 3)} bar</div>
+                <div>{tech ? 'Limite GF haut' : 'Limite de prudence'} : {fmtNum(hv.limit, 3)} bar</div>
                 <div>% M-value surface : {Math.round(hv.sgf)} %</div>
                 <div>
                   {hv.state === 'on' ? '▲ saturation' : hv.state === 'off' ? '▼ désaturation' : '= équilibre'}
@@ -228,10 +243,10 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
                 <tr key={r.i} className={r.i === leading ? 'leading-row' : ''}>
                   <td>{ZHL16C[r.i].id}</td>
                   <td>{ZHL16C[r.i].ht}'</td>
-                  <td>{ZHL16C[r.i].a.toFixed(4)}</td>
-                  <td>{ZHL16C[r.i].b.toFixed(4)}</td>
-                  <td>{r.p.toFixed(3)}</td>
-                  <td>{r.m0.toFixed(3)}</td>
+                  <td>{fmtNum(ZHL16C[r.i].a, 4)}</td>
+                  <td>{fmtNum(ZHL16C[r.i].b, 4)}</td>
+                  <td>{fmtNum(r.p, 3)}</td>
+                  <td>{fmtNum(r.m0, 3)}</td>
                   <td>{Math.round(r.sgf)} %</td>
                   {tech && <td>{Math.round(r.gf99)} %</td>}
                   <td>
@@ -243,12 +258,12 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
             </tbody>
           </table>
           <p className="note">
-            ppN₂ inspirée actuelle : {pi.toFixed(3)} bar · pression ambiante : {pAmb.toFixed(3)} bar. Ligne surlignée :
+            ppN₂ inspirée actuelle : {fmtNum(pi, 3)} bar · pression ambiante : {fmtNum(pAmb, 3)} bar. Ligne surlignée :
             compartiment directeur (le plus proche de sa M-value en surface).
           </p>
         </div>
       )}
-        </>
+        </div>
       )}
     </div>
   )

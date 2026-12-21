@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useRef, useState } from 'react'
 import type { Dive } from '../model/dive'
 import { gasLabel } from '../model/buhlmann'
 import { type DiveErrors, type ReferenceAscent, referenceDepthAt } from '../model/reference'
-import { fmtMinSec } from '../format'
+import { fmtMinSec, fmtNum } from '../format'
 import { niceTicks, useWidth } from './useWidth'
 import { PanelTitle } from './Collapsible'
 import { useCollapsed } from './useCollapsed'
@@ -259,9 +259,9 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
           style={{ left: Math.min(W - 150, Math.max(0, x(hover) + 10)), top: 40 }}
         >
           <div className="tt-title">{fmtMinSec(hov.t)}</div>
-          <div><i className="sw sw-line" style={{ background: 'var(--series-1)' }} /> {hov.depth.toFixed(1)} m</div>
-          <div><i className="sw sw-area" style={{ background: 'var(--series-2)' }} /> plafond {hov.ceiling > 0 ? `${hov.ceiling.toFixed(1)} m` : '—'}</div>
-          {hovRef !== null && <div><i className="sw sw-ref" /> référence {hovRef.toFixed(1)} m</div>}
+          <div><i className="sw sw-line" style={{ background: 'var(--series-1)' }} /> {fmtNum(hov.depth, 1)} m</div>
+          <div><i className="sw sw-area" style={{ background: 'var(--series-2)' }} /> plafond {hov.ceiling > 0 ? `${fmtNum(hov.ceiling, 1)} m` : '—'}</div>
+          {hovRef !== null && <div><i className="sw sw-ref" /> référence {fmtNum(hovRef, 1)} m</div>}
           {hovFast && <div className="tt-error">⚠ remontée trop rapide</div>}
           {hovAbove && <div className="tt-error">⚠ au-dessus du plafond</div>}
           <div className="tt-hint">cliquer pour s'y placer</div>

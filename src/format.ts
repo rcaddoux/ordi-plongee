@@ -24,3 +24,8 @@ export function fmtHourMin(min: number): string {
   const total = Math.max(0, Math.floor(min + 1e-9))
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
+
+/** Nombre à la française (virgule décimale) : fmtNum(0.5) → "0,5", fmtNum(2.1234, 3) → "2,123" */
+export function fmtNum(v: number, digits?: number): string {
+  return (digits === undefined ? String(v) : v.toFixed(digits)).replace('.', ',')
+}

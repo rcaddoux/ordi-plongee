@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ZHL16C } from '../model/zhl16c'
 import { type Settings, inspiredN2, withGas } from '../model/buhlmann'
 import type { Dive } from '../model/dive'
-import { fmtMinSec } from '../format'
+import { fmtMinSec, fmtNum } from '../format'
 import { niceTicks, useWidth } from './useWidth'
 import { PanelTitle } from './Collapsible'
 import { useCollapsed } from './useCollapsed'
@@ -112,7 +112,7 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
             .map((p) => (
               <g key={`p${p}`}>
                 <line x1={M.left} x2={W - M.right} y1={y(p)} y2={y(p)} className="grid" />
-                <text x={M.left - 6} y={y(p) + 4} textAnchor="end" className="axis-text">{p}</text>
+                <text x={M.left - 6} y={y(p) + 4} textAnchor="end" className="axis-text">{fmtNum(p)}</text>
               </g>
             ))}
           {niceTicks(maxT, Math.max(3, Math.floor(iw / 70))).map((m) => (
@@ -149,13 +149,13 @@ export function TissueTimeChart({ dive, t, s, onSeek }: Props) {
         {hover && hs && (
           <div className="tooltip" style={{ left: Math.min(W - 210, Math.max(0, x(hover.t) + 12)), top: 8 }}>
             <div className="tt-title">
-              {fmtMinSec(hs.t)} · {hs.depth.toFixed(1)} m
+              {fmtMinSec(hs.t)} · {fmtNum(hs.depth, 1)} m
             </div>
             <div>
               <i className="sw sw-line" style={{ background: rampColor(hover.i) }} /> Compartiment {hover.i + 1} (
-              {ZHL16C[hover.i].ht} min) : <b>{hs.tissues[hover.i].toFixed(3)} bar</b>
+              {ZHL16C[hover.i].ht} min) : <b>{fmtNum(hs.tissues[hover.i], 3)} bar</b>
             </div>
-            <div>ppN₂ inspirée : {inspiredN2(hs.depth, withGas(s, hs.fO2)).toFixed(3)} bar</div>
+            <div>ppN₂ inspirée : {fmtNum(inspiredN2(hs.depth, withGas(s, hs.fO2)), 3)} bar</div>
             <div className="tt-hint">cliquer pour s'y placer</div>
           </div>
         )}

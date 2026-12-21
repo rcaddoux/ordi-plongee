@@ -14,7 +14,7 @@ interface Props {
   /** Mémorise un profil (et l'utilise) */
   onSave: (title: string, profile: ProfileSegment[]) => void
   /**
-   * Profil dessiné (null : zone vierge). Conservé par l'application : changer d'onglet, replier le
+   * Profil dessiné (null : la zone montre le profil actuel ; [] : zone vierge). Conservé par l'application : changer d'onglet, replier le
    * pavé ou passer en plein écran ne l'efface pas ; seul « Effacer » le fait.
    */
   draft: ProfileSegment[] | null
@@ -60,7 +60,7 @@ export function SketchTab({ profile, maxAscentRate, onApply, scenarios, saveTitl
             « Segments ».
           </p>
           <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-            Dessiner le profil
+            {profile.length > 0 ? 'Modifier ou redessiner le profil' : 'Dessiner le profil'}
           </button>
         </>
       ) : (

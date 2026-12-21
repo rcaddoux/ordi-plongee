@@ -445,12 +445,18 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
     return finish(0, 0)
   }
 
-  // 1. Recherche du premier palier (GF bas), en réévaluant pendant la remontée
-  let target = roundToStop(ceilingFixedGF(t, s.gfLow, s), s)
+  // 1. Recherche du premier palier (GF bas), en réévaluant pendant la remontée.
+  //    La remontée directe étant interdite, le premier palier n'est jamais moins profond que le dernier
+  //    palier : sans ce plancher, l'azote éliminé pendant la remontée pouvait effacer un petit plafond, et
+  //    l'ordinateur affichait un NDL nul sans aucun palier obligatoire (juste après le passage du NDL).
+  const firstStopFloor = (tt: Tissues) => Math.max(s.lastStopDepth, roundToStop(ceilingFixedGF(tt, s.gfLow, s), s))
+  let target = firstStopFloor(t)
   let safetyDone = !s.safetyStop
   if (target > d) move(target) // plafond violé : redescendre au palier
   while (target < d) {
-    if (!safetyDone && target < safetyDepth && safetyDepth < d) {
+    // Palier de sécurité plus profond que le premier palier obligatoire, ou à la profondeur actuelle
+    // (`<=` : déjà à sa profondeur, il ne doit pas être sauté)
+    if (!safetyDone && target < safetyDepth && safetyDepth <= d + 1e-9) {
       // Le palier de sécurité est plus profond que le premier palier obligatoire : on le fait en passant
       move(safetyDepth)
       stay('safety', s.safetyStopTime)
@@ -458,7 +464,7 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
     } else {
       move(target)
     }
-    const again = roundToStop(ceilingFixedGF(t, s.gfLow, s), s)
+    const again = firstStopFloor(t)
     if (again < target) target = again
   }
   const firstStop = d

@@ -71,7 +71,7 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
             </table>
           )}
           <p className="note">
-            DTR : {Math.round(dive.finalPlan.tts)} min.
+            Durée de la remontée finale (DTR à son départ) : {Math.round(dive.finalPlan.tts)} min. L'ordinateur la décompte ensuite pendant la remontée.
             {multi && (
               <>
                 {' '}Changement de gaz automatique, à la MOD :{' '}

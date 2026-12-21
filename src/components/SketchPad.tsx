@@ -10,7 +10,7 @@ import { SaveProfileDialog } from './SaveProfileDialog'
 interface Props {
   /** Profil actuel : « Utiliser ce profil » n'est proposé que si le dessin en diffère */
   profile: ProfileSegment[]
-  /** Profil dessiné, en cours d'édition (null : zone vierge) */
+  /** Profil dessiné, en cours d'édition (null : le profil actuel est affiché, prêt à être retouché ; [] : zone vierge) */
   draft: ProfileSegment[] | null
   onDraft: (draft: ProfileSegment[] | null) => void
   /** Vitesse de remontée maximale réglée (m/min) : les remontées plus rapides sont en rouge */
@@ -51,6 +51,23 @@ function vertices(profile: ProfileSegment[]): [number, number][] {
 const same = (a: ProfileSegment[], b: ProfileSegment[]) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
+ * Plus petite profondeur d'échelle qui contient les profils. Sans profil, 40 m : de la place pour
+ * dessiner une plongée courante.
+ */
+function fitDepth(...lists: ProfileSegment[][]): number {
+  const depths = lists.flat().map((s) => s.depth)
+  const deepest = depths.length ? Math.max(...depths) : 36
+  return DEPTHS.find((d) => d >= deepest * 1.1) ?? DEPTHS[DEPTHS.length - 1]
+}
+
+/** Plus petite durée d'échelle qui contient les profils. Sans profil, 60 min. */
+function fitTime(...lists: ProfileSegment[][]): number {
+  const totals = lists.filter((l) => l.length).map((l) => l.reduce((a, s) => a + s.duration, 0))
+  const total = totals.length ? Math.max(...totals) : 57
+  return TIMES.find((t) => t >= total * 1.05) ?? TIMES[TIMES.length - 1]
+}
+
+/**
  * Zone de dessin du profil :
  *  - tracé à main levée (souris, doigt ou stylet) depuis une zone vide, converti en segments ;
  *  - sommets du profil dessiné déplaçables (glisser), supprimables (double-clic, ou Suppr au clavier),
@@ -69,19 +86,23 @@ export function SketchPad({
   saveTitle,
   onSave,
 }: Props) {
-  // Zone vierge par défaut : seul le profil dessiné (puis retouché) y figure
-  const work = draft ?? []
+  // Sans dessin en cours, la zone montre le profil actuel (démonstration, segments…), retouchable
+  const work = draft ?? profile
   const [wrapRef, width] = useWidth<HTMLDivElement>()
-  const [maxDepth, setMaxDepth] = useState(() => {
-    // Échelle initiale : celle qui contient le profil actuel et le dessin conservé (40 m au moins)
-    const deepest = Math.max(36, ...profile.map((s) => s.depth), ...work.map((s) => s.depth))
-    return DEPTHS.find((d) => d >= deepest * 1.1) ?? 80
-  })
-  const [maxTime, setMaxTime] = useState(() => {
-    const sum = (list: ProfileSegment[]) => list.reduce((a, s) => a + s.duration, 0)
-    const total = Math.max(57, sum(profile), sum(work))
-    return TIMES.find((t) => t >= total * 1.05) ?? 120
-  })
+  // Échelle initiale : la plus petite qui contient le profil actuel et le dessin conservé
+  const [maxDepth, setMaxDepth] = useState(() => fitDepth(profile, work))
+  const [maxTime, setMaxTime] = useState(() => fitTime(profile, work))
+  // Nouveau profil chargé (démonstration, profil mémorisé, segments effacés) pendant que la zone est
+  // affichée : l'échelle s'ajuste à ce profil, qu'elle doive s'agrandir ou se réduire. Un profil venant
+  // du dessin lui-même (« Utiliser ce profil ») garde l'échelle du dessin.
+  const [shownProfile, setShownProfile] = useState(profile)
+  if (shownProfile !== profile) {
+    setShownProfile(profile)
+    if (draft === null) {
+      setMaxDepth(fitDepth(profile))
+      setMaxTime(fitTime(profile))
+    }
+  }
   const [stroke, setStroke] = useState<SketchPoint[]>([])
   /** Geste en cours : tracé, ou déplacement du sommet n° `vertex` */
   const [gesture, setGesture] = useState<{ kind: 'draw' } | { kind: 'drag'; vertex: number } | null>(null)
@@ -151,9 +172,9 @@ export function SketchPad({
     return best
   }
 
-  const edit = (next: ProfileSegment[]) => onDraft(next.length ? next : null)
+  const edit = (next: ProfileSegment[]) => onDraft(next)
   /** Le profil dessiné diffère du profil actuel : il peut être utilisé */
-  const changed = draft !== null && !same(draft, profile)
+  const changed = draft !== null && draft.length > 0 && !same(draft, profile)
 
   const path = (list: [number, number][]) =>
     list.map(([t, d], i) => `${i ? 'L' : 'M'}${x(t).toFixed(1)},${y(d).toFixed(1)}`).join('')
@@ -397,7 +418,7 @@ export function SketchPad({
             disabled={work.length === 0 && stroke.length === 0}
             onClick={() => {
               setStroke([])
-              onDraft(null)
+              onDraft([])
             }}
           >
             Effacer

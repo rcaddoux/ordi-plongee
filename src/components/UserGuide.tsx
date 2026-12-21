@@ -111,7 +111,7 @@ export function UserGuide({ open, section, onClose }: Props) {
           <p>
             Le bouton <b>+ Ajouter un segment</b> crée un nouveau segment à la dernière profondeur saisie ; ✕ supprime
             un segment et <b>Effacer</b> les supprime tous (la plongée redevient vide). La page s'ouvre toujours sans profil (le pavé « Visualisation de la plongée » invite alors à en définir ou en charger un) : pour retrouver un profil d'une visite à l'autre,
-            mémorisez-le (voir la section 2). Les réglages de l'ordinateur, eux, sont conservés dans le navigateur.
+            mémorisez-le (voir la section 2), avec les réglages de l'ordinateur. Vos réglages, eux, sont conservés dans le navigateur.
           </p>
           <h4 id="guide-dessin">Dessiner le profil</h4>
           <p>
@@ -167,33 +167,73 @@ export function UserGuide({ open, section, onClose }: Props) {
             rond <b>Charger un profil</b> (⏏, comme sur un magnétoscope), à côté du bouton lecture sous l'écran de l'ordinateur, ouvre
             la liste des profils : démonstrations puis profils mémorisés, chacun avec une vignette de sa courbe (sur mobile, dans une fenêtre en plein écran). Un
             clic sur un profil le charge et ramène la plongée à son début. Dans la liste, l'icône corbeille au bout de la ligne d'un profil
-            mémorisé le supprime, après confirmation (au clavier : touche Suppr). Seul le profil est mémorisé : les
-            réglages de l'ordinateur restent ceux en cours.
+            mémorisé le supprime, après confirmation (au clavier : touche Suppr).
+          </p>
+          <p>
+            Un profil est mémorisé avec les <b>réglages de l'ordinateur</b> en cours (mode, prudence, gaz, milieu,
+            remontée). Quand on le charge, ses réglages remplacent les vôtres le temps du profil, sans les modifier :
+            vos réglages reviennent dès que vous chargez un autre profil, dessinez ou effacez le profil. Les
+            changements de réglages faits entre-temps ne valent que pour ce profil ; pour les garder avec lui,
+            mémorisez-le à nouveau sous le même titre. Les profils mémorisés avant cette fonction n'ont pas de
+            réglages : ils s'ouvrent avec les réglages en cours.
           </p>
           <p>
             La liste propose aussi des <b>démonstrations</b>, toujours disponibles et non supprimables. Les durées
             annoncées sont des temps de fond, descente à 20 m/min comprise. Quand un profil s'arrête en profondeur,
             l'ordinateur effectue la fin de la remontée.
           </p>
+          <p>
+            Chaque démonstration a ses propres <b>réglages</b> : mode Loisir, prudence P1, air, eau de mer au niveau de
+            la mer, sauf ceux qu'elle impose (nitrox, prudence, mode Tech et gaz de décompression). Ils remplacent
+            vos réglages le temps de la démonstration, sans les modifier : vos réglages reviennent dès que vous chargez
+            un de vos profils, dessinez ou effacez le profil. Vous pouvez changer les réglages pendant une
+            démonstration pour expérimenter ; ces changements ne sont pas conservés.
+          </p>
           <ul>
             <li>
-              <b>45' / 20m</b>, <b>15' / 40m</b> et <b>13' / 50m</b> : plongées
-              de plus en plus profondes, de la plongée sans palier à la plongée avec plusieurs paliers.
+              <b>Plongée longue – 90' à 12 m</b>, à comparer avec <b>Plongée profonde – 13' à 50 m</b> : une plongée longue et peu
+              profonde charge les compartiments lents (directeur : compartiment 6), une plongée courte et profonde
+              les compartiments rapides (directeur : compartiment 1).
             </li>
             <li>
-              <b>15' / 40m - Alarme de vitesse</b> : remontée à 27 m/min de 35 à 15 m. L'alarme de vitesse se
+              <b>NDL dépassé – 16' à 30 m</b> : le NDL atteint zéro à 13:00 ; trois minutes de plus au fond
+              suffisent pour un palier obligatoire et une interdiction de vol de 24 h.
+            </li>
+            <li>
+              <b>Profil normal – 35 m puis 15 m</b> et <b>Profil inversé – 15 m puis 35 m</b> : mêmes profondeurs et
+              mêmes durées, dans l'ordre inverse. Le profil normal reste sans palier ; le profil inversé finit avec
+              un palier obligatoire.
+            </li>
+            <li>
+              <b>Nitrox 32 – 16' à 30 m</b> : même profil que « NDL dépassé », au Nitrox 32 : la plongée reste sans
+              palier, au prix d'une ppO₂ et d'un SNC plus élevés.
+            </li>
+            <li>
+              <b>Nitrox 32 trop profond – 15' à 40 m</b> : avec une ppO₂ maximale de 1,4 bar, la MOD (33 m) est
+              dépassée : alarme de ppO₂, ppO₂ de 1,61 bar et SNC qui monte vite.
+            </li>
+            <li>
+              <b>Prudence P0 – 20' à 25 m</b> et <b>Prudence P2 – 20' à 25 m</b> : même plongée ; sans palier en P0,
+              palier obligatoire en P2.
+            </li>
+            <li>
+              <b>Tech multigaz – 20' à 50 m</b> : mode Tech, GF 30/80, Nitrox 50 et oxygène pour la décompression.
+              Changements de gaz à la MOD, DTR de 25 min au lieu de 50 min à l'air seul.
+            </li>
+            <li>
+              <b>Alarme de vitesse – 15' à 40 m</b> : remontée à 27 m/min de 35 à 15 m. L'alarme de vitesse se
               déclenche, sans infraction.
             </li>
             <li>
-              <b>10' / 60m - Alarme de palier</b> : remontée normale jusqu'à 10 m, remontée rapide jusqu'à 2 m, puis
+              <b>Alarme de palier – 10' à 60 m</b> : remontée normale jusqu'à 10 m, remontée rapide jusqu'à 2 m, puis
               redescente à 9 m en 1 minute. L'alarme de palier se déclenche, sans infraction.
             </li>
             <li>
-              <b>10' / 60m - Paliers non exécutés</b> : même début, puis sortie de l'eau sans réimmersion. Le plongeur
+              <b>Paliers non exécutés – 10' à 60 m</b> : même début, puis sortie de l'eau sans réimmersion. Le plongeur
               reste plus de 3 minutes au-dessus du plafond : infraction.
             </li>
             <li>
-              <b>IPD x2 40m</b> : deux remontées rapides depuis 40 m (de 12 à 22 m/min), chacune suivie d'une
+              <b>IPD – 2 remontées depuis 40 m</b> : deux remontées rapides depuis 40 m (de 12 à 22 m/min), chacune suivie d'une
               redescente, puis 5 minutes à 20 m avant la remontée gérée par l'ordinateur. L'alarme de vitesse se
               déclenche à chaque remontée, sans infraction ni palier obligatoire.
             </li>
@@ -201,7 +241,7 @@ export function UserGuide({ open, section, onClose }: Props) {
           <p>
             Pour les démonstrations avec erreur, le graphique « Visualisation de la plongée » surligne les erreurs en
             rouge sur le profil réel et, quand le plongeur gère lui-même sa remontée finale, superpose le protocole de
-            référence en pointillés (voir la section 5). Dans « IPD x2 40m », la remontée finale est faite par
+            référence en pointillés (voir la section 5). Dans « IPD – 2 remontées depuis 40 m », la remontée finale est faite par
             l'ordinateur : seules les erreurs apparaissent.
           </p>
         </details>
@@ -224,7 +264,7 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li>
               Un clic dans le graphique « Visualisation de la plongée », dans celui des compartiments au cours du temps
-              ou sur une courbe du graphique « Tension d'azote et M-Values » place aussi le curseur à cet instant.
+              ou sur une courbe du graphique « Tension d'azote et M-values » place aussi le curseur à cet instant.
             </li>
           </ul>
           <p>
@@ -329,20 +369,20 @@ export function UserGuide({ open, section, onClose }: Props) {
               suivent vite la profondeur, les lents à peine.
             </li>
             <li>
-              <b>Tension d'azote et M-Values pendant la phase de désaturation</b> : voir la section suivante.
+              <b>Tension d'azote et M-values pendant la phase de désaturation</b> : voir la section suivante.
             </li>
             <li id="guide-protocole">
               <b>Protocole de remontée</b>, dans l'onglet <b>Remontée</b> du pavé « Profil de plongée » : les paliers
               calculés à la fin du profil saisi, dans l'ordre, avec la DTR. En mode Tech, il indique aussi le GF qui
               permet de quitter chaque palier. L'étiquette de l'onglet résume le protocole sans avoir à l'ouvrir :
-              « DTR 34' », « sans palier », « en surface » (le profil saisi se termine en surface) ou « SOS »
+              « 34 min » (durée de la remontée finale, paliers compris, comptée depuis son départ : elle ne varie pas avec le curseur, contrairement à la DTR de l'ordinateur), « sans palier », « en surface » (le profil saisi se termine en surface) ou « SOS »
               (ordinateur verrouillé en Loisir).
             </li>
           </ul>
         </details>
 
         <details id="guide-desaturation">
-          <summary>6. Le graphique « Tension d'azote et M-Values »</summary>
+          <summary>6. Le graphique « Tension d'azote et M-values »</summary>
           <p>
             Ce graphique montre comment les compartiments se désaturent pendant la <b>remontée finale</b> : du dernier
             moment au fond jusqu'à l'arrivée en surface. La profondeur est en abscisse, la surface à gauche, donc la
@@ -568,7 +608,7 @@ export function UserGuide({ open, section, onClose }: Props) {
             sursaturation ; 100 % : la M-value est atteinte.
           </p>
           <p>
-            <b>Le voir dans le simulateur.</b> Le graphique « Tension d'azote et M-Values » montre la zone verte de
+            <b>Le voir dans le simulateur.</b> Le graphique « Tension d'azote et M-values » montre la zone verte de
             sursaturation tolérée, de la pression ambiante (GF 0 %) à la M-value (GF 100 %), et la M-value réduite par
             les GF au milieu. Changez les GF en mode Tech pour voir la droite réduite se déplacer, le premier palier
             changer de profondeur et la durée de remontée évoluer.
@@ -663,8 +703,8 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li>
               Le mode surface affiche l'<b>intervalle de surface</b> (il clignote trois fois au passage en mode surface
-              pendant la lecture) et, en haut à droite, le temps d'<b>interdiction de vol</b> (<b>NO FLY</b>, précédé
-              d'un avion ✈) : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou
+              pendant la lecture) et, en haut à droite, le temps d'<b>interdiction de vol</b> (précédé d'un
+              avion ✈) : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou
               une infraction (recommandations DAN). Une ligne résume la dernière plongée : profondeur maximale
               (<b>MAX</b>), <b>DURÉE</b> et, au nitrox, <b>SNC</b> résiduel (il diminue de moitié toutes les 90 minutes).
             </li>

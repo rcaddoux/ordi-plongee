@@ -359,7 +359,7 @@ export function DiveComputer({
           <div className="computer-brand">
             <span>DÉCO·SIM</span>
             <span className="computer-algo">
-              {tech ? `TECH · ${mix} · GF ${pct(s.gfLow)}/${pct(s.gfHigh)}` : `LOISIR · ${mix} · ${recPreset}`}
+              {tech ? 'TECH' : 'LOISIR'}
             </span>
             {gear}
           </div>
@@ -367,18 +367,17 @@ export function DiveComputer({
             {battery}
             <div className="lcd-row lcd-top">
               <div className="lcd-cell">
-                <div className="lcd-label">HEURE</div>
-                <div className="lcd-big">{clock.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
+                <div className="lcd-big">
+                  <span className="sr-only">Heure </span>
+                  {clock.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                </div>
               </div>
               {/* Interdiction de vol : affichée seulement quand elle est en cours */}
               <div className="lcd-cell lcd-right lcd-nofly">
                 {after && r.noFlyRemaining > 0 && (
-                  <>
-                    <div className="lcd-label" aria-hidden="true">NO FLY</div>
-                    <div className="lcd-big lcd-nofly-value">
-                      <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}
-                    </div>
-                  </>
+                  <div className="lcd-big lcd-nofly-value">
+                    <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}
+                  </div>
                 )}
               </div>
             </div>
@@ -476,8 +475,8 @@ export function DiveComputer({
         <div className="computer-brand">
           <span>DÉCO·SIM</span>
           <span className="computer-algo">
-            {/* En plongée, le conservatisme est dans le coin haut droit de l'écran : pas de doublon ici */}
-            {tech ? `TECH · ${mix}` : `LOISIR · ${mix}`}
+            {/* Gaz et conservatisme sont affichés à l'écran : seul le mode figure sur la bordure */}
+            {tech ? 'TECH' : 'LOISIR'}
           </span>
           {gear}
         </div>

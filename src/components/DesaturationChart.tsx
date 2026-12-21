@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ZHL16C } from '../model/zhl16c'
 import { type Settings, ambientPressure, currentGF, depthFromPressure, gfAtDepth, inspiredN2, mValue, mValueGF, withGas } from '../model/buhlmann'
 import { type Dive, desaturationStart } from '../model/dive'
-import { fmtMinSec } from '../format'
+import { fmtMinSec, fmtNum } from '../format'
 import { niceTicks, useWidth } from './useWidth'
 import { PanelTitle } from './Collapsible'
 import { useCollapsed } from './useCollapsed'
@@ -149,7 +149,7 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
   return (
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
-        <PanelTitle collapsed={collapsed} onToggle={toggleCollapsed} help="guide-desaturation">Tension d'azote et M-Values pendant la phase de désaturation</PanelTitle>
+        <PanelTitle collapsed={collapsed} onToggle={toggleCollapsed} help="guide-desaturation">Tension d'azote et M-values pendant la phase de désaturation</PanelTitle>
       </div>
       {!collapsed && (
         <>
@@ -233,13 +233,13 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
                 <g key={`p${p}`}>
                   <line x1={M.left} x2={W - M.right} y1={y(p)} y2={y(p)} className="grid" />
                   <text x={M.left - 6} y={y(p) + 4} textAnchor="end" className="axis-text">
-                    {p}
+                    {fmtNum(p)}
                   </text>
                 </g>
               ))}
-            {niceTicks(maxD, Math.max(3, Math.floor(iw / 60))).map((d) => (
+            {niceTicks(maxD, Math.max(3, Math.floor(iw / 80))).map((d) => (
               <text key={`d${d}`} x={x(d)} y={H - 16} textAnchor={x(d) > W - M.right - 14 ? 'end' : 'middle'} className="axis-text">
-                {d} m
+                {fmtNum(d)} m
               </text>
             ))}
             <text x={M.left + iw / 2} y={H - 2} textAnchor="middle" className="axis-text">
@@ -352,22 +352,22 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
           {hover && hs && (
             <div className="tooltip" style={{ left: Math.min(W - 230, Math.max(0, x(hs.depth) + 12)), top: 8 }}>
               <div className="tt-title">
-                {fmtMinSec(hs.t)} · {hs.depth.toFixed(1)} m
+                {fmtMinSec(hs.t)} · {fmtNum(hs.depth, 1)} m
               </div>
               <div>
                 <i className="sw sw-line" style={{ background: rampColor(hover.i) }} /> Compartiment {hover.i + 1} ({ZHL16C[hover.i].ht}{' '}
                 min)
               </div>
               <div>
-                Tension : <b>{hs.tissues[hover.i].toFixed(3)} bar</b>
+                Tension : <b>{fmtNum(hs.tissues[hover.i], 3)} bar</b>
               </div>
-              <div>M-value : {hm.toFixed(3)} bar</div>
+              <div>M-value : {fmtNum(hm, 3)} bar</div>
               <div>
-                M-value × GF {pct(hgf)} % : {hmgf.toFixed(3)} bar
+                M-value × GF {pct(hgf)} % : {fmtNum(hmgf, 3)} bar
               </div>
-              <div>Pression ambiante : {ambientPressure(hs.depth, s).toFixed(3)} bar</div>
+              <div>Pression ambiante : {fmtNum(ambientPressure(hs.depth, s), 3)} bar</div>
               <div>
-                ppN₂ inspirée : {inspiredN2(hs.depth, withGas(s, hs.fO2)).toFixed(3)} bar
+                ppN₂ inspirée : {fmtNum(inspiredN2(hs.depth, withGas(s, hs.fO2)), 3)} bar
                 {hs.tissues[hover.i] > inspiredN2(hs.depth, withGas(s, hs.fO2)) ? ' · désaturation' : ' · saturation'}
               </div>
               <div>

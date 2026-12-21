@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DEFAULT_SETTINGS, type Settings, maxOperatingDepth, withGas } from './model/buhlmann'
-import { type DisplayMode, REC_PRESETS, type RecPreset } from './model/modes'
+import { type Settings, maxOperatingDepth, withGas } from './model/buhlmann'
+import { type DisplayMode, effectiveSettings } from './model/modes'
+import { type ComputerSetup, DEFAULT_SETUP, parseSetup } from './model/setup'
 import { type ProfileSegment, buildDive, readout } from './model/dive'
 import { diveErrors, referenceAscent } from './model/reference'
 import { DiveComputer } from './components/DiveComputer'
@@ -22,15 +23,13 @@ import { TimeControls } from './components/TimeControls'
 import { UserGuide } from './components/UserGuide'
 import { HelpContext } from './components/helpContext'
 import { ScenarioPicker } from './components/ScenarioPicker'
-import { scenarioProfile, scenarioTitle } from './components/scenarioValue'
+import { isDemo, scenarioProfile, scenarioSetup, scenarioTitle } from './components/scenarioValue'
 import { useScenarios } from './hooks/useScenarios'
+import { useStickyTop } from './components/useStickyTop'
 import '@fontsource/dotgothic16/latin-400.css'
 import './App.css'
 
-interface Saved {
-  settings: Settings
-  mode: DisplayMode
-  recPreset: RecPreset
+interface Saved extends ComputerSetup {
   skin: Skin
   sound: boolean
 }
@@ -42,30 +41,13 @@ const STORAGE_KEY = 'ordi-plongee:v2'
  * toujours sans profil (zone de dessin vierge) ; les profils mémorisés restent disponibles.
  */
 function load(): Saved {
-  const fallback: Saved = {
-    settings: DEFAULT_SETTINGS,
-    mode: 'loisir',
-    recPreset: 'P1',
-    skin: 'color',
-    sound: true,
-  }
+  const fallback: Saved = { ...DEFAULT_SETUP, skin: 'color', sound: true }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback
     const v = JSON.parse(raw) as Partial<Saved>
     return {
-      settings: {
-        ...DEFAULT_SETTINGS,
-        ...v.settings,
-        // Réglages d'avant le multigaz : gaz 2 à 4 par défaut
-        decoGases:
-          Array.isArray(v.settings?.decoGases) && v.settings.decoGases.length === DEFAULT_SETTINGS.decoGases.length
-            ? v.settings.decoGases
-            : DEFAULT_SETTINGS.decoGases,
-        safetyStopTime: DEFAULT_SETTINGS.safetyStopTime,
-      },
-      mode: v.mode === 'tech' ? 'tech' : 'loisir',
-      recPreset: v.recPreset && v.recPreset in REC_PRESETS ? v.recPreset : 'P1',
+      ...parseSetup(v),
       skin: v.skin === 'mono' ? 'mono' : 'color',
       sound: v.sound !== false,
     }
@@ -77,24 +59,14 @@ function load(): Saved {
 export default function App() {
   const initial = useMemo(() => load(), [])
   const [profile, setProfile] = useState<ProfileSegment[]>([])
-  const [settings, setSettings] = useState<Settings>(initial.settings)
-  const [mode, setMode] = useState<DisplayMode>(() => {
+  // Réglages de l'utilisateur (enregistrés) ; `#mode=` dans l'adresse impose le mode au chargement
+  const [ownSetup, setOwnSetup] = useState<ComputerSetup>(() => {
     const m = /mode=(loisir|tech)/.exec(window.location.hash)
-    return m ? (m[1] as DisplayMode) : initial.mode
+    const { settings, mode, recPreset } = initial
+    return { settings, recPreset, mode: m ? (m[1] as DisplayMode) : mode }
   })
-  const [recPreset, setRecPreset] = useState<RecPreset>(initial.recPreset)
   const [skin, setSkin] = useState<Skin>(initial.skin)
   const [sound, setSound] = useState(initial.sound)
-  const tech = mode === 'tech'
-  // En mode Loisir, les GF viennent du pré-réglage P0/P1/P2 ; les réglages Tech sont conservés à part.
-  const eff = useMemo<Settings>(
-    () =>
-      tech
-        ? settings
-        : // … et un seul gaz : le gaz 1 (les gaz 2 à 4 du mode Tech sont ignorés)
-          { ...settings, gfLow: REC_PRESETS[recPreset].gfLow, gfHigh: REC_PRESETS[recPreset].gfHigh, decoGases: [] },
-    [tech, settings, recPreset],
-  )
   const [t, setT] = useState(() => {
     const m = /t=([\d.]+)/.exec(window.location.hash)
     return m ? Number(m[1]) : 0
@@ -123,14 +95,40 @@ export default function App() {
     return d
   })
   const [settingsOpen, setSettingsOpen] = useState(false)
-
+  // Démonstration ou profil mémorisé chargé avec ses réglages : ils remplacent temporairement ceux de
+  // l'utilisateur, qui restent enregistrés et reviennent dès qu'on charge un autre profil, dessine ou
+  // efface. Les modifications faites entre-temps ne valent que pour ce profil (« Mémoriser » à nouveau
+  // les conserve avec lui). `owner` : valeur du menu du profil auquel ces réglages appartiennent.
+  const [profileEnv, setProfileEnv] = useState<{ owner: string; setup: ComputerSetup } | null>(null)
+  const envActive = profileEnv !== null && profileEnv.owner === selectedScenario
+  const active: ComputerSetup = envActive ? profileEnv.setup : ownSetup
+  const updateSetup = (patch: Partial<ComputerSetup>) => {
+    if (envActive) setProfileEnv({ owner: profileEnv.owner, setup: { ...profileEnv.setup, ...patch } })
+    else setOwnSetup((cur) => ({ ...cur, ...patch }))
+  }
+  /**
+   * Profil mémorisé avec les réglages en cours : s'ils étaient ceux d'un profil chargé (démonstration ou
+   * profil mémorisé), ils restent en place, attachés au nouveau profil ; sinon, les réglages de
+   * l'utilisateur restent actifs.
+   */
+  const keepEnvFor = (title: string) => {
+    if (envActive) setProfileEnv({ owner: title, setup: profileEnv.setup })
+  }
+  const tech = active.mode === 'tech'
+  // Réglages réellement utilisés : en Loisir, GF du pré-réglage P0/P1/P2 et un seul gaz
+  const eff = useMemo<Settings>(
+    () => effectiveSettings(active.settings, active.mode, active.recPreset),
+    [active.settings, active.mode, active.recPreset],
+  )
+  // Colonne de l'ordinateur collante sur grand écran : l'affichage reste visible à côté des graphiques
+  const computerColRef = useStickyTop<HTMLDivElement>()
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings, mode, recPreset, skin, sound }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound } satisfies Saved))
     } catch {
       // stockage indisponible (navigation privée, iframe) : on continue sans sauvegarde
     }
-  }, [settings, mode, recPreset, skin, sound])
+  }, [ownSetup, skin, sound])
 
   // Après le dernier segment saisi, l'ordinateur gère la remontée et les paliers.
   // Mode Loisir : un palier quitté trop tôt reste exigé tant qu'il n'est pas terminé.
@@ -180,10 +178,15 @@ export default function App() {
       selected={selectedScenario}
       onSelect={(v) => {
         setSelectedScenario(v)
+        // Démonstration ou profil mémorisé avec réglages : ses propres réglages, repris tels quels à chaque
+        // chargement (profil mémorisé sans réglages : ceux de l'utilisateur)
+        const setup = scenarioSetup(v, scenarios)
+        setProfileEnv(setup ? { owner: v, setup } : null)
         const p = scenarioProfile(v, scenarios)
         if (p) {
-          // Nouveau scénario : la plongée revient au début
+          // Nouveau scénario : la plongée revient au début, et la zone de dessin le montre
           setProfile(p)
+          setSketchDraft(null)
           setPlaying(false)
           setT(0)
         }
@@ -200,7 +203,7 @@ export default function App() {
       <header className="app-header">
         <div className="title-row">
           <h1>
-            Ordinateur de plongée <span className="title-sub">Bühlmann / ZH-L16C + GF</span>
+            Déco·Sim <span className="title-sub">simulateur d’ordinateur de plongée · Bühlmann ZH-L16C + GF</span>
           </h1>
           <button
             className="guide-link"
@@ -221,14 +224,14 @@ export default function App() {
       </header>
 
       <main className="layout">
-        <div className="col-computer">
+        <div className="col-computer" ref={computerColRef}>
           <DiveComputer
             r={r}
             s={eff}
             endTime={dive.endTime}
             clockStart={clockStart}
-            mode={mode}
-            recPreset={recPreset}
+            mode={active.mode}
+            recPreset={active.recPreset}
             onSettings={() => setSettingsOpen(true)}
             skin={skin}
             onToggleSkin={() => setSkin((k) => (k === 'mono' ? 'color' : 'mono'))}
@@ -278,6 +281,7 @@ export default function App() {
                       role="tab"
                       aria-selected={profileTab === 'ascent'}
                       aria-controls="ascent-tabpanel"
+                      title="Protocole de remontée : durée de la remontée finale, paliers compris"
                       className={profileTab === 'ascent' ? 'on' : ''}
                       onClick={() => setProfileTab('ascent')}
                     >
@@ -295,7 +299,8 @@ export default function App() {
                       scenarios={scenarios}
                       selected={selectedScenario}
                       onSave={(title) => {
-                        saveScenario(title, profile)
+                        saveScenario(title, profile, active)
+                        keepEnvFor(title)
                         setSelectedScenario(title)
                       }}
                       mod={maxOperatingDepth(eff)}
@@ -303,6 +308,7 @@ export default function App() {
                       onClear={() => {
                         // Plus aucun segment : retour à une plongée vide, lecture au début
                         setProfile([])
+                        setSketchDraft(null)
                         setSelectedScenario('')
                         setPlaying(false)
                         setT(0)
@@ -327,7 +333,8 @@ export default function App() {
                       saveTitle={scenarioTitle(selectedScenario)}
                       onSave={(title, p) => {
                         // Mémorisé depuis le dessin : le profil est aussi utilisé
-                        saveScenario(title, p)
+                        saveScenario(title, p, active)
+                        keepEnvFor(title)
                         setSelectedScenario(title)
                         if (p !== profile) {
                           setProfile(p)
@@ -356,8 +363,11 @@ export default function App() {
               onSpeed={setSpeed}
             />
           </ProfileChart>
-          <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={withGas(eff, r.state.fO2)} leading={r.leading} tech={tech} t={tc} />
-          <TissueTimeChart dive={dive} t={tc} s={eff} onSeek={setT} />
+          {/* Charge à l'instant et au cours du temps : côte à côte quand la place le permet */}
+          <div className="charts-pair">
+            <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={withGas(eff, r.state.fO2)} leading={r.leading} tech={tech} t={tc} />
+            <TissueTimeChart dive={dive} t={tc} s={eff} onSeek={setT} />
+          </div>
           <DesaturationChart dive={dive} t={tc} s={eff} leading={r.leading} onSeek={setT} />
         </div>
       </main>
@@ -366,12 +376,15 @@ export default function App() {
       <SettingsDialog
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        s={settings}
-        onChange={setSettings}
-        mode={mode}
-        onMode={setMode}
-        recPreset={recPreset}
-        onRecPreset={setRecPreset}
+        s={active.settings}
+        onChange={(v) => updateSetup({ settings: v })}
+        mode={active.mode}
+        onMode={(v) => updateSetup({ mode: v })}
+        recPreset={active.recPreset}
+        onRecPreset={(v) => updateSetup({ recPreset: v })}
+        profileSettings={
+          envActive ? { title: scenarioTitle(selectedScenario), demo: isDemo(selectedScenario) } : undefined
+        }
       />
     </div>
     </HelpContext.Provider>

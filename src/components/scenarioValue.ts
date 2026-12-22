@@ -15,6 +15,9 @@ export const scenarioTitle = (value: string) => (isDemo(value) ? value.slice(DEM
 const scenarioDemo = (value: string) =>
   isDemo(value) ? DEMO_SCENARIOS.find((x) => DEMO + x.title === value) : undefined
 
+/** Description pédagogique de la démonstration désignée (undefined pour un profil mémorisé) */
+export const scenarioDescription = (value: string) => scenarioDemo(value)?.description
+
 /**
  * Réglages attachés à une valeur du menu : ceux de la démonstration, ou ceux mémorisés avec le profil
  * (null pour un profil mémorisé sans réglages : les réglages en cours s'appliquent).

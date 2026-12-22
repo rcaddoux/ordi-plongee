@@ -23,9 +23,11 @@ import { TimeControls } from './components/TimeControls'
 import { UserGuide } from './components/UserGuide'
 import { HelpContext } from './components/helpContext'
 import { ScenarioPicker } from './components/ScenarioPicker'
-import { isDemo, scenarioProfile, scenarioSetup, scenarioTitle } from './components/scenarioValue'
+import { DEMO, isDemo, scenarioDescription, scenarioProfile, scenarioSetup, scenarioTitle } from './components/scenarioValue'
 import { useScenarios } from './hooks/useScenarios'
 import { useStickyTop } from './components/useStickyTop'
+import { DemoNote, type NotePos } from './components/DemoNote'
+import { fullscreenSupported, useFullscreen } from './components/useFullscreen'
 import '@fontsource/dotgothic16/latin-400.css'
 import './App.css'
 
@@ -115,6 +117,11 @@ export default function App() {
     if (envActive) setProfileEnv({ owner: title, setup: profileEnv.setup })
   }
   const tech = active.mode === 'tech'
+  // Explication de la démonstration chargée, en fenêtre discrète sur « Visualisation de la plongée » :
+  // fermée par défaut et à chaque chargement, ouverte par le bouton « Explication » ; on peut la déplacer
+  const [descOpen, setDescOpen] = useState(false)
+  const [notePos, setNotePos] = useState<NotePos>(null)
+  const demoDescription = scenarioDescription(selectedScenario)
   // Réglages réellement utilisés : en Loisir, GF du pré-réglage P0/P1/P2 et un seul gaz
   const eff = useMemo<Settings>(
     () => effectiveSettings(active.settings, active.mode, active.recPreset),
@@ -122,6 +129,9 @@ export default function App() {
   )
   // Colonne de l'ordinateur collante sur grand écran : l'affichage reste visible à côté des graphiques
   const computerColRef = useStickyTop<HTMLDivElement>()
+  // Ordinateur en plein écran : le conteneur passe en plein écran, l'ordinateur est agrandi au centre
+  const fs = useFullscreen<HTMLDivElement, HTMLDivElement>()
+  const canFullscreen = useMemo(() => fullscreenSupported(), [])
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound } satisfies Saved))
@@ -172,24 +182,29 @@ export default function App() {
     }
   }, [playing, speed, dive.totalTime])
 
+  /** Charge un profil du menu (démonstration ou profil mémorisé), avec ses réglages */
+  const loadScenario = (v: string) => {
+    setSelectedScenario(v)
+    // Démonstration ou profil mémorisé avec réglages : ses propres réglages, repris tels quels à chaque
+    // chargement (profil mémorisé sans réglages : ceux de l'utilisateur)
+    const setup = scenarioSetup(v, scenarios)
+    setProfileEnv(setup ? { owner: v, setup } : null)
+    const p = scenarioProfile(v, scenarios)
+    if (p) {
+      // Nouveau scénario : la plongée revient au début, et la zone de dessin le montre
+      setProfile(p)
+      setSketchDraft(null)
+      setPlaying(false)
+      setT(0)
+    }
+  }
   const picker = (
     <ScenarioPicker
       scenarios={scenarios}
       selected={selectedScenario}
       onSelect={(v) => {
-        setSelectedScenario(v)
-        // Démonstration ou profil mémorisé avec réglages : ses propres réglages, repris tels quels à chaque
-        // chargement (profil mémorisé sans réglages : ceux de l'utilisateur)
-        const setup = scenarioSetup(v, scenarios)
-        setProfileEnv(setup ? { owner: v, setup } : null)
-        const p = scenarioProfile(v, scenarios)
-        if (p) {
-          // Nouveau scénario : la plongée revient au début, et la zone de dessin le montre
-          setProfile(p)
-          setSketchDraft(null)
-          setPlaying(false)
-          setT(0)
-        }
+        loadScenario(v)
+        setDescOpen(false)
       }}
       onDelete={(title) => {
         removeScenario(title)
@@ -203,7 +218,7 @@ export default function App() {
       <header className="app-header">
         <div className="title-row">
           <h1>
-            Déco·Sim <span className="title-sub">simulateur d’ordinateur de plongée · Bühlmann ZH-L16C + GF</span>
+            Déco·Sim <span className="title-sub">Bühlmann ZH-L16C + GF</span>
           </h1>
           <button
             className="guide-link"
@@ -225,6 +240,8 @@ export default function App() {
 
       <main className="layout">
         <div className="col-computer" ref={computerColRef}>
+          <div className="computer-fs" ref={fs.containerRef}>
+          <div className="computer-fs-inner" ref={fs.contentRef}>
           <DiveComputer
             r={r}
             s={eff}
@@ -247,7 +264,10 @@ export default function App() {
               setSound(!sound)
             }}
             profileButton={picker}
+            fullscreen={canFullscreen ? { active: fs.active, onToggle: fs.toggle } : undefined}
           />
+          </div>
+          </div>
           <section className="panel panel-profile">
             <PanelTitle level="h2" help="guide-profil" collapsed={profileCollapsed} onToggle={() => setProfileCollapsed((c) => !c)}>
               Profil de plongée
@@ -352,7 +372,29 @@ export default function App() {
           </section>
         </div>
         <div className="col-charts">
-          <ProfileChart dive={dive} t={tc} onSeek={setT} tech={tech} reference={reference} errors={errors}>
+          <ProfileChart
+            dive={dive}
+            t={tc}
+            onSeek={setT}
+            tech={tech}
+            reference={reference}
+            errors={errors}
+            noteButton={demoDescription ? { open: descOpen, onOpen: () => setDescOpen(true) } : undefined}
+            note={
+              demoDescription &&
+              descOpen && (
+                <DemoNote
+                  title={scenarioTitle(selectedScenario)}
+                  text={demoDescription}
+                  pos={notePos}
+                  onMove={setNotePos}
+                  onClose={() => setDescOpen(false)}
+                  // Démonstration citée : chargée à la place, l'explication reste ouverte sur la nouvelle
+                  onOpenDemo={(title) => loadScenario(DEMO + title)}
+                />
+              )
+            }
+          >
             <TimeControls
               t={tc}
               total={dive.totalTime}

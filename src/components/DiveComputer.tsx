@@ -9,9 +9,10 @@ import type { DisplayMode, RecPreset } from '../model/modes'
 import { fmtDepth, fmtHourMin, fmtMinCeil, fmtMinSec, pct } from '../format'
 import { type AlarmKind, playDecoNotice, useAlarmSound } from './alarmSound'
 import { waterTemperature } from '../model/temperature'
+import { useHostBattery } from './useHostBattery'
 
-/** Niveau affiché par le témoin de batterie (fraction) */
-const BATTERY_LEVEL = 0.75
+/** Niveau du témoin de batterie quand le navigateur ne donne pas celui de l'appareil (fraction) */
+const DEFAULT_BATTERY_LEVEL = 0.75
 
 /** Témoin de batterie de l'écran : boîtier, borne et 4 segments allumés selon le niveau */
 function BatteryIcon({ level }: { level: number }) {
@@ -70,6 +71,8 @@ interface Props {
   onToggleSound: () => void
   /** Bouton « Charger un profil » du boîtier, après lecture / pause */
   profileButton?: ReactNode
+  /** Plein écran de l'ordinateur (absent quand le navigateur ne le permet pas) */
+  fullscreen?: { active: boolean; onToggle: () => void }
 }
 
 function Cell({ label, value, cls = '' }: { label: string; value: string; cls?: string }) {
@@ -103,10 +106,12 @@ export function DiveComputer({
   sound,
   onToggleSound,
   profileButton,
+  fullscreen,
 }: Props) {
   const mono = skin === 'mono'
   const skinLabel = mono ? 'Écran couleur' : 'Écran monochrome (cristaux liquides)'
   const soundLabel = sound ? 'Couper les alarmes sonores' : 'Activer les alarmes sonores'
+  const fsLabel = fullscreen?.active ? 'Quitter le plein écran' : "Ordinateur en plein écran"
   const gear = (
     <>
     <button className="gear-btn" onClick={onToggleSound} aria-label={soundLabel} title={soundLabel} aria-pressed={sound}>
@@ -125,6 +130,17 @@ export function DiveComputer({
         <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
       </svg>
     </button>
+    {fullscreen && (
+      <button className="gear-btn" onClick={fullscreen.onToggle} aria-label={fsLabel} title={fsLabel} aria-pressed={fullscreen.active}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {fullscreen.active ? (
+            <path d="M9 3v4a2 2 0 0 1-2 2H3M21 9h-4a2 2 0 0 1-2-2V3M3 15h4a2 2 0 0 1 2 2v4M15 21v-4a2 2 0 0 1 2-2h4" />
+          ) : (
+            <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
+          )}
+        </svg>
+      </button>
+    )}
     <button className="gear-btn" onClick={onSettings} aria-label="Réglages de l'ordinateur" title="Réglages de l'ordinateur">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
@@ -172,6 +188,7 @@ export function DiveComputer({
           ? 'ppo2'
           : null
   useAlarmSound(alarm, sound && playing)
+  const hostBattery = useHostBattery()
 
   // Passage du NDL aux paliers obligatoires pendant la lecture : trois séries de bips brefs et
   // affichage principal qui clignote trois fois. Rien lors d'un déplacement du curseur.
@@ -288,8 +305,11 @@ export function DiveComputer({
 
   const diveTime = r.surfaceSince !== null && endTime !== null ? endTime : state.t
 
-  /** Témoin de batterie, en haut à droite de l'écran (niveau fixe : la batterie n'intervient pas dans la simulation) */
-  const battery = <BatteryIcon level={BATTERY_LEVEL} />
+  /**
+   * Témoin de batterie, en haut à droite de l'écran : niveau de l'appareil hôte quand le navigateur le
+   * fournit, sinon niveau fixe. La batterie n'intervient pas dans la simulation.
+   */
+  const battery = <BatteryIcon level={hostBattery ?? DEFAULT_BATTERY_LEVEL} />
 
   /** Contenu de la zone centrale : libellé (palier, NDL, alarme) et consigne */
   const mainContent = (
@@ -373,7 +393,7 @@ export function DiveComputer({
                 </div>
               </div>
               {/* Interdiction de vol : affichée seulement quand elle est en cours */}
-              <div className="lcd-cell lcd-right lcd-nofly">
+              <div className="lcd-cell lcd-right">
                 {after && r.noFlyRemaining > 0 && (
                   <div className="lcd-big lcd-nofly-value">
                     <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}

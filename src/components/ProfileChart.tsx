@@ -19,12 +19,16 @@ interface Props {
   errors: DiveErrors
   /** Commandes de lecture affichées sous le graphique */
   children?: ReactNode
+  /** Fenêtre discrète posée sur le graphique (description de la démonstration) */
+  note?: ReactNode
+  /** Bouton « Explication » de l'en-tête (démonstration chargée) ; masqué, sans changer la ligne, quand la fenêtre est ouverte */
+  noteButton?: { open: boolean; onOpen: () => void }
 }
 
 const H = 260
 const M = { top: 16, right: 14, bottom: 30, left: 40 }
 
-export function ProfileChart({ dive, t, onSeek, tech, reference, errors, children }: Props) {
+export function ProfileChart({ dive, t, onSeek, tech, reference, errors, children, note, noteButton }: Props) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [collapsed, toggle] = useCollapsed()
   const [hover, setHover] = useState<number | null>(null)
@@ -131,6 +135,18 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
         <PanelTitle collapsed={collapsed} onToggle={toggle} help="guide-visualisation">Visualisation de la plongée</PanelTitle>
+        {!collapsed && !empty && noteButton && (
+          <button
+            type="button"
+            className={`demo-note-open${noteButton.open ? ' is-hidden' : ''}`}
+            onClick={noteButton.onOpen}
+            title="Afficher l'explication de la démonstration"
+            aria-hidden={noteButton.open || undefined}
+            tabIndex={noteButton.open ? -1 : undefined}
+          >
+            Explication
+          </button>
+        )}
         {!collapsed && !empty && (
         <div className="legend">
           <span className="legend-item">
@@ -270,6 +286,7 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
         </>
       )}
       {!empty && children}
+      {!collapsed && !empty && note}
     </div>
   )
 }

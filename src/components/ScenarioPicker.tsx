@@ -85,10 +85,13 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
       const list = listRef.current
       if (!ctrl || !list) return
       const r = ctrl.getBoundingClientRect()
+      // Agrandissement de l'ordinateur (plein écran) : les places mesurées à l'écran sont ramenées à
+      // l'échelle de la liste, qui est agrandie avec lui
+      const k = ctrl instanceof HTMLElement && ctrl.offsetWidth ? r.width / ctrl.offsetWidth : 1
       // Place disponible pour la zone qui défile : écart, cadre et marge intérieure de l'enveloppe, marge d'écran
       const chrome = GAP + 10 + 8
-      const below = window.innerHeight - r.bottom - chrome
-      const above = r.top - chrome
+      const below = (window.innerHeight - r.bottom) / k - chrome
+      const above = r.top / k - chrome
       const want = Math.min(POP_MAX, list.scrollHeight)
       const up = below < want && above > below
       setPlace({ up, maxH: Math.max(120, Math.min(want, up ? above : below)) })
@@ -136,12 +139,13 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
     }
   }
 
-  const item = (value: string, title: string, profile: ProfileSegment[], deletable: boolean) => (
+  const item = (value: string, title: string, profile: ProfileSegment[], deletable: boolean, description?: string) => (
     <li key={value} className={`picker-row ${value === selected ? 'on' : ''}`}>
       <button
         type="button"
         className="picker-item"
         data-value={value}
+        title={description}
         aria-current={value === selected ? 'true' : undefined}
         onClick={() => choose(value)}
       >
@@ -165,7 +169,7 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
   const list = (
     <>
       <div className="picker-group">Démonstrations</div>
-      <ul>{DEMO_SCENARIOS.map((sc) => item(DEMO + sc.title, sc.title, sc.profile, false))}</ul>
+      <ul>{DEMO_SCENARIOS.map((sc) => item(DEMO + sc.title, sc.title, sc.profile, false, sc.description))}</ul>
       <div className="picker-group">Mes profils</div>
       {scenarios.length > 0 ? (
         <ul>{scenarios.map((sc) => item(sc.title, sc.title, sc.profile, true))}</ul>

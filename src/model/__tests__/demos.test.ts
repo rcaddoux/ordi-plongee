@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { DEFAULT_SETTINGS } from '../buhlmann'
 import { buildDive, readout } from '../dive'
-import { DEMO_SCENARIOS, demoSetup } from '../demos'
+import { DEMO_SCENARIOS, demoSetup, descriptionParts } from '../demos'
 import { DEFAULT_SETUP } from '../setup'
 import { effectiveSettings } from '../modes'
 
@@ -178,6 +178,45 @@ describe('réglages des démonstrations', () => {
     expect(run(p0).noFlyHours).toBe(12)
     expect(firstDeco(p2)).toBeCloseTo(16.8, 1)
     expect(run(p2).noFlyHours).toBe(24)
+  })
+
+  test('GF 10/85 mal réglé : paliers profonds, remontée plus longue, compartiments lents plus chargés', () => {
+    const bad = "GF 10/85 mal réglé – 25' à 45 m"
+    const good = "GF 50/85 – 25' à 45 m"
+    expect(demo(bad).profile).toEqual(demo(good).profile)
+    expect([settingsOf(bad).gfHigh, settingsOf(good).gfHigh]).toEqual([0.85, 0.85])
+    const [db, dg] = [run(bad), run(good)]
+    expect(db.finalPlan!.stops[0].depth).toBe(27)
+    expect(dg.finalPlan!.stops[0].depth).toBe(18)
+    const end = (d: typeof db) => d.endTime ?? d.totalTime
+    expect(end(db) - end(dg)).toBeGreaterThanOrEqual(4)
+    // Compartiments lents (8 à 16) plus chargés à la sortie, compartiments rapides (1 à 4) moins chargés
+    const tb = at(bad, end(db)).state.tissues
+    const tg = at(good, end(dg)).state.tissues
+    for (let i = 7; i < 16; i++) expect(tb[i]).toBeGreaterThan(tg[i])
+    for (let i = 0; i < 4; i++) expect(tb[i]).toBeLessThan(tg[i])
+  })
+
+  test('chaque démonstration a une description pédagogique courte, distincte des autres', () => {
+    for (const d of DEMO_SCENARIOS) {
+      expect(d.description.length, d.title).toBeGreaterThan(150)
+      expect(d.description.length, d.title).toBeLessThan(560)
+    }
+    expect(new Set(DEMO_SCENARIOS.map((d) => d.description)).size).toBe(DEMO_SCENARIOS.length)
+  })
+
+  test('les renvois entre explications sont des liens, réciproques, sans altérer le texte', () => {
+    const links = new Map<string, string[]>()
+    for (const d of DEMO_SCENARIOS) {
+      const parts = descriptionParts(d.description)
+      expect(parts.map((x) => x.text).join('')).toBe(d.description)
+      links.set(d.title, parts.filter((x) => x.demo).map((x) => x.demo!))
+    }
+    // Chaque démonstration citée existe et cite en retour celle qui la cite
+    for (const [from, targets] of links) for (const to of targets) expect(links.get(to), `${from} → ${to}`).toContain(from)
+    expect(links.get("Prudence P2 – 20' à 25 m")).toEqual(["Prudence P0 – 20' à 25 m"])
+    // Un mot entre guillemets qui n'est pas une démonstration reste du texte
+    expect(descriptionParts('les compartiments «\u00a0lents\u00a0»')).toEqual([{ text: 'les compartiments «\u00a0lents\u00a0»' }])
   })
 
   test('Tech multigaz : premier palier à 21 m, DTR 25 min avec les gaz, 50 min à l’air seul', () => {

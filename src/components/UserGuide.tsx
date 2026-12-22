@@ -217,6 +217,13 @@ export function UserGuide({ open, section, onClose }: Props) {
               palier obligatoire en P2.
             </li>
             <li>
+              <b>GF 10/85 mal réglé – 25' à 45 m</b> et <b>GF 50/85 – 25' à 45 m</b> : même plongée à l'air en mode
+              Tech, même GF haut. Avec un GF bas trop bas, les paliers commencent à 27 m au lieu de 18 m : pendant ces
+              paliers profonds, les compartiments lents continuent d'absorber de l'azote (graphique « au cours du
+              temps »). La remontée dure 5 minutes de plus et ces compartiments sortent plus chargés ; seuls les
+              compartiments rapides, qui désaturent vite de toute façon, sortent un peu moins chargés.
+            </li>
+            <li>
               <b>Tech multigaz – 20' à 50 m</b> : mode Tech, GF 30/80, Nitrox 50 et oxygène pour la décompression.
               Changements de gaz à la MOD, DTR de 25 min au lieu de 50 min à l'air seul.
             </li>
@@ -317,11 +324,17 @@ export function UserGuide({ open, section, onClose }: Props) {
             Le bouton 🔊, en haut de l'ordinateur, active ou coupe les <b>alarmes sonores</b> (activées par défaut).
           </p>
           <p>
-            Le bouton ◐, à gauche de l'engrenage, bascule l'écran entre l'habillage <b>couleur</b> (fond noir) et
+            Le bouton ◐, à droite du bouton 🔊, bascule l'écran entre l'habillage <b>couleur</b> (fond noir) et
             l'habillage <b>monochrome</b>, façon écran à cristaux liquides, aux chiffres en police matricielle. En
             monochrome, les avertissements s'affichent en vidéo inverse ; en cas d'alarme, les valeurs en cause et la
             flèche clignotent. Le choix est mémorisé. Dans les deux habillages, chaque information garde toujours la
             même place à l'écran.
+          </p>
+          <p>
+            Le bouton <b>plein écran</b>, à gauche de l'engrenage, affiche l'ordinateur seul, agrandi pour occuper
+            tout l'écran ; ses boutons (lecture, retour au début, chargement d'un profil) et les réglages restent
+            accessibles. Le même bouton, ou la touche Échap, en sort. Il n'apparaît pas sur les navigateurs qui ne
+            permettent pas le plein écran (Safari sur iPhone).
           </p>
         </details>
 
@@ -481,8 +494,9 @@ export function UserGuide({ open, section, onClose }: Props) {
               une ligne sous la zone centrale indique la température de l'eau, les GF et l'heure.
             </li>
             <li>
-              En haut à droite de l'écran, un <b>témoin de batterie</b> (décoratif : la batterie n'intervient pas dans
-              la simulation).
+              En haut à droite de l'écran, un <b>témoin de batterie</b> : il reprend le niveau de batterie de votre
+              appareil quand le navigateur le permet (Chrome, Edge, Android), sinon il reste fixe. La batterie
+              n'intervient pas dans la simulation.
             </li>
             <li>
               La <b>température de l'eau</b> suit un profil fictif : 22 °C jusqu'à 22 m, puis une thermocline la fait

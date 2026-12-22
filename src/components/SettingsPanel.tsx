@@ -186,6 +186,8 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
                         <td>
                           <input
                             type="checkbox"
+                            role="switch"
+                            className="switch"
                             checked={g.active}
                             disabled={i === 0}
                             aria-label={i === 0 ? 'Gaz 1 : toujours actif' : `Gaz ${i + 1} actif`}
@@ -256,7 +258,13 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
               </label>
             </div>
             <label className="check">
-              <input type="checkbox" checked={s.safetyStop} onChange={(e) => set('safetyStop', e.target.checked)} />
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={s.safetyStop}
+                onChange={(e) => set('safetyStop', e.target.checked)}
+              />
               Palier de sécurité de {s.safetyStopTime} min
             </label>
           </>

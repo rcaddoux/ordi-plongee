@@ -112,6 +112,20 @@ export function SketchPad({
   const [saveOpen, setSaveOpen] = useState(false)
   /** Écran tactile : l'aide parle d'appuis plutôt que de clics */
   const coarse = useMediaQuery('(pointer: coarse)')
+  /** Gestes d'édition du tracé : pictogramme de l'effet, geste en bref, phrase complète */
+  const tips = coarse
+    ? [
+        { icon: '✥', short: 'glisser', full: 'Glissez un sommet pour le déplacer' },
+        { icon: '✕', short: 'double appui', full: 'Touchez un sommet deux fois pour le supprimer' },
+        { icon: '＋', short: 'appui sur le tracé', full: 'Touchez le tracé pour ajouter un sommet' },
+        { icon: '✎', short: 'zone vide', full: 'Redessinez en partant d’une zone vide' },
+      ]
+    : [
+        { icon: '✥', short: 'glisser', full: 'Glissez un sommet pour le déplacer' },
+        { icon: '✕', short: 'double-clic', full: 'Double-cliquez sur un sommet pour le supprimer' },
+        { icon: '＋', short: 'clic sur le tracé', full: 'Cliquez sur le tracé pour ajouter un sommet' },
+        { icon: '✎', short: 'zone vide', full: 'Redessinez en partant d’une zone vide' },
+      ]
   /** Dernier appui sur un sommet au doigt ou au stylet, pour reconnaître le double appui */
   const lastTap = useRef<{ vertex: number; time: number } | null>(null)
   /** Instant du dernier appui non souris (le navigateur peut ensuite émuler un double-clic) */
@@ -389,20 +403,28 @@ export function SketchPad({
             </>
           )}
           {work.length === 0 && stroke.length === 0 && (
-            <text x={M.left + iw / 2} y={M.top + ih / 2 - 8} textAnchor="middle" className="sketch-hint">
+            <text x={M.left + iw / 2} y={M.top + ih / 2 - 14} textAnchor="middle" className="sketch-hint">
               <tspan x={M.left + iw / 2}>Dessinez le profil de gauche à droite,</tspan>
               <tspan x={M.left + iw / 2} dy="1.3em">en partant de la surface</tspan>
+              <tspan x={M.left + iw / 2} dy="1.6em" className="sketch-hint-small">
+                converti en segments au lever {coarse ? 'du doigt' : 'de la souris'}
+              </tspan>
             </text>
           )}
         </svg>
       </div>
-      <p className="sketch-tips">
-        {work.length === 0
-          ? 'Le tracé est converti en segments au lever du doigt ou de la souris.'
-          : coarse
-            ? 'Glissez un sommet pour le déplacer, touchez-le deux fois pour le supprimer ; touchez le tracé pour ajouter un sommet ; redessinez dans une zone vide.'
-            : 'Glissez un sommet pour le déplacer, double-cliquez pour le supprimer ; cliquez sur le tracé pour ajouter un sommet ; redessinez dans une zone vide.'}
-      </p>
+      {/* Gestes d'édition, une fois un profil tracé (avant, la consigne est dans la zone de dessin) : une ligne
+          de pictogrammes, la phrase complète en infobulle et pour les lecteurs d'écran */}
+      {work.length > 0 && (
+        <p className="sketch-tips" aria-label={tips.map((g) => g.full).join(' ; ')}>
+          {tips.map((g) => (
+            <span key={g.icon} className="sketch-gesture" title={g.full} aria-hidden="true">
+              <span className="sketch-gesture-icon">{g.icon}</span>
+              {g.short}
+            </span>
+          ))}
+        </p>
+      )}
       <div className="sketch-foot">
         <span className="sketch-summary" aria-live="polite">
           {work.length > 0

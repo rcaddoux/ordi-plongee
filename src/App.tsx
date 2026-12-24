@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type Settings, maxOperatingDepth, withGas } from './model/buhlmann'
 import { type DisplayMode, effectiveSettings } from './model/modes'
 import { type ComputerSetup, DEFAULT_SETUP, parseSetup } from './model/setup'
-import { type ProfileSegment, buildDive, readout } from './model/dive'
+import { type ProfileSegment, readout } from './model/dive'
 import { diveErrors, referenceAscent } from './model/reference'
 import { DiveComputer } from './components/DiveComputer'
 import { ProfileChart } from './components/ProfileChart'
@@ -26,24 +26,33 @@ import { ScenarioPicker } from './components/ScenarioPicker'
 import { DEMO, isDemo, scenarioDescription, scenarioProfile, scenarioSetup, scenarioTitle } from './components/scenarioValue'
 import { useScenarios } from './hooks/useScenarios'
 import { useStickyTop } from './components/useStickyTop'
+import { useMediaQuery } from './components/useMediaQuery'
 import { DemoNote, type NotePos } from './components/DemoNote'
 import { fullscreenSupported, useFullscreen } from './components/useFullscreen'
+import { SeriesBar, SeriesFrieze } from './components/SeriesBar'
+import { CURRENT_DIVE, type DiveSource, type SeriesState, gasOf, initialSeries } from './components/seriesState'
+import { DEMO_SCENARIOS, demoSetup } from './model/demos'
+import { OWNER_MAX } from './components/SettingsPanel'
+import { buildSeries, previousDiveSettings } from './model/series'
 import '@fontsource/dotgothic16/latin-400.css'
 import './App.css'
 
 interface Saved extends ComputerSetup {
   skin: Skin
   sound: boolean
+  /** Propriétaire affiché sur l'écran d'accueil de l'ordinateur */
+  owner: string
 }
 
 const STORAGE_KEY = 'ordi-plongee:v2'
+const DEFAULT_OWNER = 'R. CADDOUX - CLICHY PLONGÉE'
 
 /**
  * Réglages conservés d'une visite à l'autre. Le profil n'en fait pas partie : la page s'ouvre
  * toujours sans profil (zone de dessin vierge) ; les profils mémorisés restent disponibles.
  */
 function load(): Saved {
-  const fallback: Saved = { ...DEFAULT_SETUP, skin: 'color', sound: true }
+  const fallback: Saved = { ...DEFAULT_SETUP, skin: 'color', sound: true, owner: DEFAULT_OWNER }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback
@@ -52,6 +61,7 @@ function load(): Saved {
       ...parseSetup(v),
       skin: v.skin === 'mono' ? 'mono' : 'color',
       sound: v.sound !== false,
+      owner: typeof v.owner === 'string' ? v.owner.slice(0, OWNER_MAX) : DEFAULT_OWNER,
     }
   } catch {
     return fallback
@@ -69,6 +79,7 @@ export default function App() {
   })
   const [skin, setSkin] = useState<Skin>(initial.skin)
   const [sound, setSound] = useState(initial.sound)
+  const [owner, setOwner] = useState(initial.owner)
   const [t, setT] = useState(() => {
     const m = /t=([\d.]+)/.exec(window.location.hash)
     return m ? Number(m[1]) : 0
@@ -118,7 +129,7 @@ export default function App() {
   }
   const tech = active.mode === 'tech'
   // Explication de la démonstration chargée, en fenêtre discrète sur « Visualisation de la plongée » :
-  // fermée par défaut et à chaque chargement, ouverte par le bouton « Explication » ; on peut la déplacer
+  // fermée par défaut et à chaque chargement, ouverte par le bouton « Explications » ; on peut la déplacer
   const [descOpen, setDescOpen] = useState(false)
   const [notePos, setNotePos] = useState<NotePos>(null)
   const demoDescription = scenarioDescription(selectedScenario)
@@ -134,20 +145,87 @@ export default function App() {
   const canFullscreen = useMemo(() => fullscreenSupported(), [])
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound } satisfies Saved))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound, owner } satisfies Saved))
     } catch {
       // stockage indisponible (navigation privée, iframe) : on continue sans sauvegarde
     }
-  }, [ownSetup, skin, sound])
+  }, [ownSetup, skin, sound, owner])
 
+  // Plongées successives : les plongées précédentes (copies de profils mémorisés ou de démonstrations,
+  // avec leur gaz) puis la plongée en cours, celle du pavé « Profil de plongée », toujours la dernière.
+  // Les réglages de l'ordinateur sont communs à la série ; chaque plongée a son gaz.
+  const [seriesState, setSeriesState] = useState<SeriesState>(initialSeries)
+  const series: SeriesState = useMemo(
+    () => ({
+      ...seriesState,
+      dives: seriesState.dives.map((d) =>
+        d.id === CURRENT_DIVE ? { ...d, title: scenarioTitle(selectedScenario), profile, gas: gasOf(active.settings) } : d,
+      ),
+    }),
+    [seriesState, selectedScenario, profile, active.settings],
+  )
+  const diveSources: DiveSource[] = useMemo(
+    () => [
+      // Profil mémorisé sans réglages (anciennes versions) : gaz des réglages en cours
+      ...scenarios.map((x) => ({ title: x.title, profile: x.profile, gas: gasOf((x.setup ?? ownSetup).settings), demo: false })),
+      ...DEMO_SCENARIOS.map((x) => ({ title: x.title, profile: x.profile, gas: gasOf(demoSetup(x).settings), demo: true })),
+    ],
+    [scenarios, ownSetup],
+  )
   // Après le dernier segment saisi, l'ordinateur gère la remontée et les paliers.
   // Mode Loisir : un palier quitté trop tôt reste exigé tant qu'il n'est pas terminé.
-  const dive = useMemo(() => buildDive(profile, eff, 'computer', { keepUnfinishedStop: !tech }), [profile, eff, tech])
+  const units = useMemo(
+    () =>
+      buildSeries(
+        series.dives.map((d) => ({
+          profile: d.profile,
+          settings:
+            d.id === CURRENT_DIVE ? eff : previousDiveSettings(active, d.gas),
+        })),
+        series.intervals,
+        !tech,
+      ),
+    [series, eff, active, tech],
+  )
+  // Plongée simulée montrée par l'ordinateur et les graphiques : celle qui contient la plongée sélectionnée
+  const unitIndex = Math.max(0, units.findIndex((u) => u.members.includes(series.active)))
+  const unit = units[unitIndex]
+  const dive = unit.dive
+  /** Réglages de la plongée montrée (gaz de la plongée) */
+  const ds = unit.settings
+  /** La plongée montrée n'est pas la plongée en cours : le pavé « Profil de plongée » modifie une autre plongée */
+  const viewingPrevious = !unit.members.includes(series.dives.length - 1)
+  // Heure de mise à l'eau : celle d'ouverture de la page pour la première plongée, puis décalée des
+  // plongées et intervalles précédents
+  const unitClock = useMemo(() => {
+    let offset = 0
+    for (let k = 0; k < unitIndex; k++) offset += units[k].dive.surfaceTime + series.intervals[units[k + 1].members[0] - 1]
+    return new Date(clockStart.getTime() + offset * 60000)
+  }, [units, unitIndex, series.intervals, clockStart])
+  /** Changer de plongée : la lecture revient au début */
+  const changeSeries = (next: SeriesState) => {
+    const before = units.findIndex((u) => u.members.includes(series.active))
+    setSeriesState(next)
+    if (next.active !== series.active || before !== unitIndex) {
+      setPlaying(false)
+      setT(0)
+    }
+  }
+  const mobile = useMediaQuery('(max-width: 820px)')
+  // Vue de la série, dans le pavé de la série : un clic sur une plongée la sélectionne
+  const seriesFrieze = (
+    <SeriesFrieze
+      units={units}
+      intervals={units.slice(1).map((u) => series.intervals[u.members[0] - 1])}
+      active={unitIndex}
+      onSelect={(k) => changeSeries({ ...series, active: units[k].members[units[k].members.length - 1] })}
+    />
+  )
   // Protocole de référence et erreurs de procédure, pour le graphique de visualisation
-  const reference = useMemo(() => referenceAscent(dive, eff), [dive, eff])
-  const errors = useMemo(() => diveErrors(dive, eff), [dive, eff])
+  const reference = useMemo(() => referenceAscent(dive, ds), [dive, ds])
+  const errors = useMemo(() => diveErrors(dive, ds), [dive, ds])
   const tc = Math.min(t, dive.totalTime)
-  const r = useMemo(() => readout(dive, tc, eff), [dive, tc, eff])
+  const r = useMemo(() => readout(dive, tc, ds), [dive, tc, ds])
 
   // Lecture animée : `speed` minutes de plongée par minute réelle
   const last = useRef<number | null>(null)
@@ -202,6 +280,7 @@ export default function App() {
     <ScenarioPicker
       scenarios={scenarios}
       selected={selectedScenario}
+      sources={diveSources}
       onSelect={(v) => {
         loadScenario(v)
         setDescOpen(false)
@@ -244,9 +323,9 @@ export default function App() {
           <div className="computer-fs-inner" ref={fs.contentRef}>
           <DiveComputer
             r={r}
-            s={eff}
+            s={ds}
             endTime={dive.endTime}
-            clockStart={clockStart}
+            clockStart={unitClock}
             mode={active.mode}
             recPreset={active.recPreset}
             onSettings={() => setSettingsOpen(true)}
@@ -259,6 +338,7 @@ export default function App() {
             t={tc}
             onSeek={setT}
             sound={sound}
+            owner={owner}
             onToggleSound={() => {
               if (!sound) unlockAudio()
               setSound(!sound)
@@ -274,6 +354,16 @@ export default function App() {
             </PanelTitle>
             {!profileCollapsed && (
               <>
+                {viewingPrevious && (
+                  // Plongée précédente affichée : ce pavé modifie toujours la plongée en cours
+                  <p className="series-notice">
+                    L'ordinateur et les graphiques montrent la plongée {unit.members.map((k) => k + 1).join(' et ')}. Ce
+                    pavé modifie la plongée en cours (plongée {series.dives.length}).{' '}
+                    <button type="button" className="demo-note-link" onClick={() => changeSeries({ ...series, active: series.dives.length - 1, seriesView: false })}>
+                      Voir la plongée en cours
+                    </button>
+                  </p>
+                )}
                 <div className="profile-tabs">
                   <div className="seg" role="tablist" aria-label="Contenu du pavé">
                     <button
@@ -365,7 +455,7 @@ export default function App() {
                     />
                   </div>
                 ) : (
-                  <AscentPanel r={r} dive={dive} s={eff} tech={tech} />
+                  <AscentPanel r={r} dive={dive} s={ds} tech={tech} />
                 )}
               </>
             )}
@@ -374,14 +464,18 @@ export default function App() {
         <div className="col-charts">
           <ProfileChart
             dive={dive}
+            // Plongées successives, en bas du pavé (pastilles réduites sur mobile)
+            footer={<SeriesBar series={series} onChange={changeSeries} tech={tech} activeMembers={unit.members} sources={diveSources} canAdd={profile.length > 0} view={seriesFrieze} compact={mobile} />}
             t={tc}
             onSeek={setT}
             tech={tech}
             reference={reference}
             errors={errors}
-            noteButton={demoDescription ? { open: descOpen, onOpen: () => setDescOpen(true) } : undefined}
+            // L'explication porte sur la démonstration chargée, c'est-à-dire la plongée en cours
+            noteButton={demoDescription && !viewingPrevious ? { open: descOpen, onOpen: () => setDescOpen(true) } : undefined}
             note={
               demoDescription &&
+              !viewingPrevious &&
               descOpen && (
                 <DemoNote
                   title={scenarioTitle(selectedScenario)}
@@ -407,10 +501,10 @@ export default function App() {
           </ProfileChart>
           {/* Charge à l'instant et au cours du temps : côte à côte quand la place le permet */}
           <div className="charts-pair">
-            <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={withGas(eff, r.state.fO2)} leading={r.leading} tech={tech} t={tc} />
-            <TissueTimeChart dive={dive} t={tc} s={eff} onSeek={setT} />
+            <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={withGas(ds, r.state.fO2)} leading={r.leading} tech={tech} t={tc} />
+            <TissueTimeChart dive={dive} t={tc} s={ds} onSeek={setT} />
           </div>
-          <DesaturationChart dive={dive} t={tc} s={eff} leading={r.leading} onSeek={setT} />
+          <DesaturationChart dive={dive} t={tc} s={ds} leading={r.leading} onSeek={setT} />
         </div>
       </main>
       <UserGuide open={guideOpen} section={guideSection} onClose={() => setGuideOpen(false)} />
@@ -424,6 +518,8 @@ export default function App() {
         onMode={(v) => updateSetup({ mode: v })}
         recPreset={active.recPreset}
         onRecPreset={(v) => updateSetup({ recPreset: v })}
+        owner={owner}
+        onOwner={setOwner}
         profileSettings={
           envActive ? { title: scenarioTitle(selectedScenario), demo: isDemo(selectedScenario) } : undefined
         }

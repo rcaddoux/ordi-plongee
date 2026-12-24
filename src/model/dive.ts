@@ -104,6 +104,20 @@ export interface Dive {
   sosReason: SosReason | null
   /** Durée d'interdiction de vol après la plongée (h) */
   noFlyHours: number
+  /** État de départ d'une plongée successive (null : première plongée, tissus saturés à l'air en surface) */
+  start: DiveStart | null
+}
+
+/**
+ * État au début d'une plongée successive, hérité des plongées précédentes et de l'intervalle de surface.
+ */
+export interface DiveStart {
+  tissues: Tissues
+  oxygen: OxygenLoad
+  /** Interdiction de vol restante au départ (min) */
+  noFly: number
+  /** Temps passé en surface depuis la plongée précédente (min) */
+  interval: number
 }
 
 export type SosReason = 'ceiling' | 'fast-ascent'
@@ -156,13 +170,15 @@ export interface DiveOptions {
    * dès que les tissus ne l'imposent plus.
    */
   keepUnfinishedStop?: boolean
+  /** Plongée successive : état de départ (tissus, oxygène…) au lieu de tissus saturés à l'air en surface */
+  start?: DiveStart
 }
 
 export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: FinalAscent, opts: DiveOptions = {}): Dive {
   const segments: Segment[] = []
   let t = 0
   let d = 0
-  let tissues = initialTissues(s)
+  let tissues = opts.start ? opts.start.tissues.slice() : initialTissues(s)
   // Gaz respiré : le gaz 1 au départ, puis changements automatiques (voir gasPieces)
   let gas = s.fO2
 
@@ -212,6 +228,7 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
     sosReason: null,
     noFlyHours: NO_FLY_NO_DECO,
     endTime: null,
+    start: opts.start ?? null,
   }
 
   // Échantillonnage, avec le suivi des paliers lorsque le plongeur gère lui-même sa remontée
@@ -221,7 +238,7 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
   let active: { depth: number; remaining: number } | null = null
   let anchor = 0
   // Toxicité de l'oxygène : cumulée entre deux échantillons avec la ppO₂ moyenne
-  let oxygen: OxygenLoad = { cns: 0, otu: 0 }
+  let oxygen: OxygenLoad = opts.start ? { ...opts.start.oxygen } : { cns: 0, otu: 0 }
   let prevPpO2 = 0
   for (let i = 0; i <= n; i++) {
     const st = stateAt(dive, i * SAMPLE_STEP, s)
@@ -324,7 +341,8 @@ export interface DiveState {
 export function stateAt(dive: Dive, tRaw: number, s: Settings): DiveState {
   const t = Math.min(Math.max(0, tRaw), dive.totalTime)
   if (dive.segments.length === 0) {
-    return { t, depth: 0, tissues: initialTissues(s), segIndex: -1, verticalSpeed: 0, ceiling: 0, anchor: 0, fO2: s.fO2 }
+    const tissues = dive.start ? dive.start.tissues : initialTissues(s)
+    return { t, depth: 0, tissues, segIndex: -1, verticalSpeed: 0, ceiling: ceilingGF(tissues, s), anchor: 0, fO2: s.fO2 }
   }
   const segIndex = segmentIndexAt(dive, t)
   const sg = dive.segments[segIndex]
@@ -357,8 +375,10 @@ export interface ComputerReadout {
   phase: 'pre' | 'dive' | 'surface'
   /** Temps passé en surface depuis la fin de la plongée (min), null avant */
   surfaceSince: number | null
-  /** Interdiction de vol restante (min), 0 si aucune */
+  /** Interdiction de vol restante (min), 0 si aucune ; celle des plongées précédentes compte aussi */
   noFlyRemaining: number
+  /** Plongée successive : temps passé en surface depuis la plongée précédente (min), null sinon */
+  priorInterval: number | null
   /** Temps de désaturation restant (min) si le plongeur reste en surface, 0 si désaturé */
   desat: number
   maxDepth: number
@@ -489,13 +509,15 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     dive.samples.filter((x) => x.t <= state.t + 1e-9 && isAboveCeiling(x.depth, effectiveCeiling(x))).length * SAMPLE_STEP
   const sos = dive.sosTime !== null && state.t >= dive.sosTime - 1e-9
 
-  const noFlyRemaining = surfaceSince !== null ? Math.max(0, dive.noFlyHours * 60 - surfaceSince) : 0
+  const own = surfaceSince !== null ? Math.max(0, dive.noFlyHours * 60 - surfaceSince) : 0
+  const noFlyRemaining = Math.max(own, (dive.start?.noFly ?? 0) - state.t)
 
   return {
     state,
     phase,
     surfaceSince,
     noFlyRemaining,
+    priorInterval: dive.start ? dive.start.interval + state.t : null,
     desat: desaturationTime(state.tissues, s),
     maxDepth,
     ndl,

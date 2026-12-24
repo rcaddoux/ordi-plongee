@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type Settings, availableGases, beyondMod, gasLabel, gasMod, withGas } from '../model/buhlmann'
 import { MiniSurfaceGF } from './MiniSurfaceGF'
+import { MiniResidualN2 } from './MiniResidualN2'
 import { CNS_ALARM, CNS_WARNING, OTU_WARNING } from '../model/oxygen'
 import type { ComputerReadout, Dive } from '../model/dive'
 import { MiniProfile } from './MiniProfile'
@@ -18,11 +19,25 @@ const DEFAULT_BATTERY_LEVEL = 0.75
 function BatteryIcon({ level }: { level: number }) {
   const lit = Math.max(0, Math.min(4, Math.round(level * 4)))
   return (
-    <svg className="lcd-battery" viewBox="0 0 22 11" width="22" height="11" role="img" aria-label={`Batterie : ${Math.round(level * 100)} %`}>
+    <svg
+      className="lcd-battery"
+      viewBox="0 0 22 11"
+      width="22"
+      height="11"
+      role="img"
+      aria-label={`Batterie : ${Math.round(level * 100)} %`}
+    >
       <rect x="0.75" y="0.75" width="18.5" height="9.5" rx="1.5" className="lcd-battery-case" />
       <rect x="19.75" y="3.5" width="1.75" height="4" rx="0.5" className="lcd-battery-tip" />
       {[0, 1, 2, 3].map((k) => (
-        <rect key={k} x={2.25 + k * 4.2} y="2.25" width="3.4" height="6.5" className={k < lit ? 'lcd-battery-on' : 'lcd-battery-off'} />
+        <rect
+          key={k}
+          x={2.25 + k * 4.2}
+          y="2.25"
+          width="3.4"
+          height="6.5"
+          className={k < lit ? 'lcd-battery-on' : 'lcd-battery-off'}
+        />
       ))}
     </svg>
   )
@@ -30,8 +45,7 @@ function BatteryIcon({ level }: { level: number }) {
 
 /** Heure de la montre à l'instant t (min) de la simulation */
 const clockAt = (start: Date, t: number) => new Date(start.getTime() + t * 60000)
-const fmtClock = (start: Date, t: number) =>
-  clockAt(start, t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const fmtClock = (start: Date, t: number) => clockAt(start, t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 /** Texte des alarmes, lu par les lecteurs d'écran (l'écran les signale visuellement) */
 const ALARM_TEXT: Record<AlarmKind, string> = {
@@ -69,6 +83,8 @@ interface Props {
   /** Alarmes sonores activées */
   sound: boolean
   onToggleSound: () => void
+  /** Propriétaire affiché sous la version sur l'écran d'accueil (vide : rien) */
+  owner: string
   /** Bouton « Charger un profil » du boîtier, après lecture / pause */
   profileButton?: ReactNode
   /** Plein écran de l'ordinateur (absent quand le navigateur ne le permet pas) */
@@ -105,48 +121,91 @@ export function DiveComputer({
   onSeek,
   sound,
   onToggleSound,
+  owner,
   profileButton,
   fullscreen,
 }: Props) {
   const mono = skin === 'mono'
   const skinLabel = mono ? 'Écran couleur' : 'Écran monochrome (cristaux liquides)'
   const soundLabel = sound ? 'Couper les alarmes sonores' : 'Activer les alarmes sonores'
-  const fsLabel = fullscreen?.active ? 'Quitter le plein écran' : "Ordinateur en plein écran"
+  const fsLabel = fullscreen?.active ? 'Quitter le plein écran' : 'Ordinateur en plein écran'
   const gear = (
     <>
-    <button className="gear-btn" onClick={onToggleSound} aria-label={soundLabel} title={soundLabel} aria-pressed={sound}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" />
-        {sound ? (
-          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-        ) : (
-          <path d="m16 9 6 6M22 9l-6 6" />
-        )}
-      </svg>
-    </button>
-    <button className="gear-btn" onClick={onToggleSkin} aria-label={skinLabel} title={skinLabel} aria-pressed={mono}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
-      </svg>
-    </button>
-    {fullscreen && (
-      <button className="gear-btn" onClick={fullscreen.onToggle} aria-label={fsLabel} title={fsLabel} aria-pressed={fullscreen.active}>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          {fullscreen.active ? (
-            <path d="M9 3v4a2 2 0 0 1-2 2H3M21 9h-4a2 2 0 0 1-2-2V3M3 15h4a2 2 0 0 1 2 2v4M15 21v-4a2 2 0 0 1 2-2h4" />
-          ) : (
-            <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
-          )}
+      <button className="gear-btn" onClick={onToggleSound} aria-label={soundLabel} title={soundLabel} aria-pressed={sound}>
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" />
+          {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 6 6M22 9l-6 6" />}
         </svg>
       </button>
-    )}
-    <button className="gear-btn" onClick={onSettings} aria-label="Réglages de l'ordinateur" title="Réglages de l'ordinateur">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
-    </button>
+      <button className="gear-btn" onClick={onToggleSkin} aria-label={skinLabel} title={skinLabel} aria-pressed={mono}>
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+        </svg>
+      </button>
+      {fullscreen && (
+        <button
+          className="gear-btn"
+          onClick={fullscreen.onToggle}
+          aria-label={fsLabel}
+          title={fsLabel}
+          aria-pressed={fullscreen.active}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {fullscreen.active ? (
+              <path d="M9 3v4a2 2 0 0 1-2 2H3M21 9h-4a2 2 0 0 1-2-2V3M3 15h4a2 2 0 0 1 2 2v4M15 21v-4a2 2 0 0 1 2-2h4" />
+            ) : (
+              <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
+            )}
+          </svg>
+        </button>
+      )}
+      <button className="gear-btn" onClick={onSettings} aria-label="Réglages de l'ordinateur" title="Réglages de l'ordinateur">
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
     </>
   )
   // Boutons du boîtier, sous l'écran
@@ -289,7 +348,7 @@ export function DiveComputer({
   } else {
     mainLabel = 'SANS PALIER (NDL)'
     mainValue = r.ndl > 99 ? '99+' : fmtMinCeil(Math.floor(r.ndl))
-    mainUnit = "min"
+    mainUnit = 'min'
     if (r.ndl < 5) mainClass = 'lcd-warn'
   }
 
@@ -369,18 +428,28 @@ export function DiveComputer({
   if (r.phase === 'pre' || r.phase === 'surface') {
     const clock = clockAt(clockStart, state.t)
     const after = r.phase === 'surface'
-    const interval = fmtHourMin(r.surfaceSince ?? 0).split(':')
+    // Intervalle de surface : depuis la fin de cette plongée, ou, avant une plongée successive, depuis la
+    // plongée précédente
+    const sinceLast = after ? r.surfaceSince : r.priorInterval
+    // Plus d'azote résiduel : ni saturation, ni désaturation, ni mini graphique (la ligne d'infos devient la dernière)
+    const residual = r.desat > 0
+    const lastRow = residual ? '' : ' lcd-last-row'
+    const interval = fmtHourMin(sinceLast ?? 0).split(':')
     /** Saturation du compartiment directeur (% M-value surface), nulle une fois sous la pression ambiante */
     const surfSat = Math.max(0, Math.round(r.surfGF))
     const gases = availableGases(s)
+    // Gabarit unique des écrans de surface, avant comme après la plongée :
+    //  1. heure et interdiction de vol ;
+    //  2. intervalle de surface (logo avant une première plongée) ;
+    //  3. une ligne : résumé de la plongée terminée, ou liste de contrôle des réglages avant la plongée ;
+    //  4. désaturation : saturation du directeur, temps restant et azote résiduel des compartiments ;
+    //  5. en Tech, après une infraction, le rappel de l'infraction.
     return (
       <div className={rootClass} role="group" aria-label="Écran de l'ordinateur de plongée (mode surface)">
         <div className="computer-bezel">
           <div className="computer-brand">
             <span>DÉCO·SIM</span>
-            <span className="computer-algo">
-              {tech ? 'TECH' : 'LOISIR'}
-            </span>
+            <span className="computer-algo">{tech ? 'TECH' : 'LOISIR'}</span>
             {gear}
           </div>
           <div className="lcd">
@@ -394,14 +463,14 @@ export function DiveComputer({
               </div>
               {/* Interdiction de vol : affichée seulement quand elle est en cours */}
               <div className="lcd-cell lcd-right">
-                {after && r.noFlyRemaining > 0 && (
+                {r.noFlyRemaining > 0 && (
                   <div className="lcd-big lcd-nofly-value">
                     <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}
                   </div>
                 )}
               </div>
             </div>
-            {after && r.surfaceSince !== null ? (
+            {sinceLast !== null ? (
               <div className={`lcd-main${surfaceNotice ? ' lcd-main-notice' : ''}`}>
                 <div className="lcd-label">INTERVALLE SURFACE</div>
                 <div className="lcd-huge">
@@ -412,74 +481,91 @@ export function DiveComputer({
                 </div>
               </div>
             ) : (
-              // Pas d'intervalle de surface (avant la plongée) : logo, nom et version de l'application
+              // Pas d'intervalle de surface (avant une première plongée) : logo, nom et version de l'application
               <div className="lcd-main lcd-logo">
                 <AppLogo />
                 <div className="lcd-logo-text">
                   <div className="lcd-logo-name">DÉCO·SIM</div>
                   <div className="lcd-logo-version">v{__APP_VERSION__}</div>
+                  {owner && <div className="lcd-logo-owner">{owner}</div>}
                 </div>
               </div>
             )}
             {after ? (
-              <>
-                {/* Résumé de la dernière plongée, et SNC résiduel au nitrox */}
-                <div className="lcd-info lcd-lastdive" aria-label="Dernière plongée">
-                  <span>
-                    <span className="lcd-label">MAX</span>
-                    {r.maxDepth.toFixed(1)}m
+              // Résumé de la dernière plongée, et SNC résiduel au nitrox
+              <div className={`lcd-info lcd-lastdive${lastRow}`} aria-label="Dernière plongée">
+                <span>
+                  <span className="lcd-label">MAX</span>
+                  {r.maxDepth.toFixed(1)}m
+                </span>
+                <span>
+                  <span className="lcd-label">DURÉE</span>
+                  {Math.floor(diveTime)}'
+                </span>
+                {!airOnly && (
+                  <span className={r.cns >= CNS_WARNING ? 'lcd-warn-text' : ''}>
+                    <span className="lcd-label">SNC</span>
+                    {Math.round(r.cns * 100)}%
                   </span>
-                  <span>
-                    <span className="lcd-label">DURÉE</span>
-                    {Math.floor(diveTime)}'
-                  </span>
-                  {!airOnly && (
-                    <span className={r.cns >= CNS_WARNING ? 'lcd-warn-text' : ''}>
-                      <span className="lcd-label">SNC</span>
-                      {Math.round(r.cns * 100)}%
-                    </span>
-                  )}
-                </div>
-                {/* Désaturation : % M-value surface simplifié, saturation du directeur et temps restant */}
-                <div className="lcd-surface-mini">
-                  <div className="lcd-surface-head">
-                    <span className={surfSat > s.gfHigh * 100 ? 'lcd-warn-text' : ''}>
-                      <span className="lcd-label">SATURATION</span>
-                      {surfSat}%
-                    </span>
-                    <span>
-                      <span className="lcd-label">DESAT</span>
-                      {r.desat > 0 ? fmtHourMin(Math.ceil(r.desat)) : '--'}
-                    </span>
-                  </div>
-                  <MiniSurfaceGF tissues={state.tissues} depth={0} s={withGas(s, 0.21)} leading={r.leading} simple />
-                </div>
-                {/* Infraction (mode Tech seulement : en Loisir, l'ordinateur est verrouillé) */}
-                {tech && (
-                  <div className="lcd-infraction">
-                    {r.sos && (
-                      <>
-                        <span className="lcd-sos-msg">⚠ INFRACTION</span>{' '}
-                        {r.sosReason === 'fast-ascent' ? 'REMONTÉE RAPIDE' : 'PALIER NON RESPECTÉ'}
-                      </>
-                    )}
-                  </div>
                 )}
-              </>
+              </div>
             ) : (
-              // Avant la plongée : liste de contrôle des réglages
-              <div className="lcd-row lcd-grid lcd-predive" aria-label="Réglages avant la plongée">
-                <Cell
-                  label="GAZ"
-                  value={gases.length > 1 ? `${gasLabel(s.fO2)}+${gases.length - 1}` : gasLabel(s.fO2)}
-                />
-                {!airOnly && <Cell label="MOD" value={`${Math.floor(gasMod(s.fO2, s))}m`} />}
-                {tech ? (
-                  <Cell label="GF" value={`${pct(s.gfLow)}/${pct(s.gfHigh)}`} />
-                ) : (
-                  <Cell label="PRUDENCE" value={recPreset} />
+              // Avant la plongée : liste de contrôle des réglages, sur une ligne comme le résumé de plongée
+              <div className={`lcd-info lcd-lastdive lcd-predive${lastRow}`} aria-label="Réglages avant la plongée">
+                <span>
+                  <span className="lcd-label">GAZ</span>
+                  {gases.length > 1 ? `${gasLabel(s.fO2)}+${gases.length - 1}` : gasLabel(s.fO2)}
+                </span>
+                {!airOnly && (
+                  <span>
+                    <span className="lcd-label">MOD</span>
+                    {Math.floor(gasMod(s.fO2, s))}m
+                  </span>
                 )}
-                <Cell label="ALARMES" value={sound ? 'ON' : 'OFF'} />
+                {tech ? (
+                  <span>
+                    <span className="lcd-label">GF</span>
+                    {pct(s.gfLow)}/{pct(s.gfHigh)}
+                  </span>
+                ) : (
+                  <span>
+                    <span className="lcd-label">PRUDENCE</span>
+                    {recPreset}
+                  </span>
+                )}
+                <span>
+                  <span className="lcd-label">ALARMES</span>
+                  {sound ? 'ON' : 'OFF'}
+                </span>
+              </div>
+            )}
+            {/* Désaturation : saturation du directeur, temps restant et azote résiduel des 16 compartiments ;
+                rien quand il ne reste plus d'azote résiduel (même tolérance que le temps de désaturation) */}
+            {residual && (
+              <div className="lcd-surface-mini">
+                <div className="lcd-surface-head">
+                  <span className={surfSat > s.gfHigh * 100 ? 'lcd-warn-text' : ''}>
+                    <span className="lcd-label">SATURATION</span>
+                    {surfSat}%
+                  </span>
+                  <span>
+                    <span className="lcd-label">DESAT</span>
+                    {fmtHourMin(Math.ceil(r.desat))}
+                  </span>
+                </div>
+                <MiniResidualN2 tissues={state.tissues} s={s} />
+              </div>
+            )}
+            {/* Infraction (mode Tech seulement : en Loisir, l'ordinateur est verrouillé) ; ligne réservée avant la
+                plongée aussi, pour que le mini graphique garde la même taille */}
+            {tech && (
+              <div className="lcd-infraction">
+                {after && r.sos && (
+                  <>
+                    <span className="lcd-sos-msg">⚠ INFRACTION</span>{' '}
+                    {r.sosReason === 'fast-ascent' ? 'REMONTÉE RAPIDE' : 'PALIER NON RESPECTÉ'}
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -515,7 +601,9 @@ export function DiveComputer({
               aria-label={ascending ? 'Remontée' : descending ? 'Descente' : 'Stable'}
             >
               <span className={fastAscent ? 'lcd-alarm' : ''}>{ascending ? '▲' : descending ? '▼' : '\u00a0'}</span>
-              <div className={`lcd-small ${fastAscent ? 'lcd-alarm' : ''}`}>{speed > 0.05 ? `${speed.toFixed(speed < 10 ? 1 : 0)} m/min` : ''}</div>
+              <div className={`lcd-small ${fastAscent ? 'lcd-alarm' : ''}`}>
+                {speed > 0.05 ? `${speed.toFixed(speed < 10 ? 1 : 0)} m/min` : ''}
+              </div>
             </div>
             <div className="lcd-cell lcd-right">
               <span className="sr-only">Durée de plongée</span>
@@ -551,8 +639,12 @@ export function DiveComputer({
           ) : (
             <div className={`lcd-main ${mainClass}${decoNotice && deco ? ' lcd-main-notice' : ''}`}>
               {/* Loisir : température et prudence dans les coins de la zone centrale, pour alléger la grille */}
-              <span className="lcd-corner lcd-corner-l" title="Température de l'eau">{temp}</span>
-              <span className="lcd-corner lcd-corner-r" title="Niveau de prudence">{recPreset}</span>
+              <span className="lcd-corner lcd-corner-l" title="Température de l'eau">
+                {temp}
+              </span>
+              <span className="lcd-corner lcd-corner-r" title="Niveau de prudence">
+                {recPreset}
+              </span>
               {mainContent}
             </div>
           )}

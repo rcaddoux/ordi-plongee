@@ -27,7 +27,8 @@ npx vitest run   # tests du moteur de calcul
   - **Tech** : plafond, GF de surface, GF99, GF réglables.
 - Paliers à terminer avant le suivant ; alarmes visuelles et sonores (vitesse, palier, ppO₂), et trois séries de bips brefs au passage du NDL aux paliers obligatoires.
 - Infractions (plus de 3 min au-dessus du plafond, ou remontée rapide) : verrouillage SOS en Loisir, avertissement en Tech, interdiction de vol portée à 24 h.
-- Mode surface : heure, intervalle de surface (ou, avant la plongée, logo et version), interdiction de vol (12 h ou 24 h, DAN).
+- Mode surface : heure, intervalle de surface (ou, avant la plongée, logo, version et propriétaire réglable), interdiction de vol (12 h ou 24 h, DAN), et tant qu'il reste de l'azote résiduel : saturation, temps de désaturation et mini-graphique de l'azote résiduel des 16 compartiments.
+- Plongées successives (`src/model/series.ts`) : série de N plongées en bas de « Visualisation de la plongée », plongées précédentes choisies parmi les profils mémorisés et les démonstrations (chacune avec son gaz), intervalles de surface réglables ; chaque plongée part de l'azote résiduel et de la toxicité O₂ laissés par la précédente. Moins de 15 min d'intervalle : plongée consécutive, calculée comme une seule plongée.
 - Lecture animée, mini-profil cliquable, habillage couleur ou LCD monochrome, température de l'eau.
 - Gaz : nitrox de 21 à 100 % ; un seul gaz en Loisir, quatre en Tech (gaz 2 à 4 actifs ou non), changements automatiques à la MOD, gaz affiché à l'écran et sur les graphiques.
 - Toxicité de l'oxygène : SNC % (tables NOAA, demi-vie 90 min en surface) et OTU (Lambertsen), avec alerte à 80 % / 100 % et 300 OTU.
@@ -57,7 +58,7 @@ Le plugin `vite-plugin-pwa` (configuré dans `vite.config.ts`) génère au build
 | `src/model/reference.ts` | Protocole de référence (départ de la remontée finale) et erreurs de procédure |
 
 - Pression de vapeur d'eau alvéolaire : 0,0627 bar.
-- Tissus initialement saturés à l'air en surface.
+- Tissus initialement saturés à l'air en surface (première plongée) ; intervalle de surface respiré à l'air à la pression de surface.
 - NDL : temps avant que la remontée directe dépasse la M-value réduite par le GF haut (solution analytique).
 - Paliers tous les 3 m, par minutes entières. Le premier palier est déterminé avec le GF bas. Le GF est ensuite interpolé linéairement jusqu'au GF haut en surface.
 

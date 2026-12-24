@@ -5,6 +5,8 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { DEMO } from './scenarioValue'
 import { ProfileThumb } from './ProfileThumb'
 import { useMediaQuery } from './useMediaQuery'
+import { GasBadge } from './GasBadge'
+import { type DiveSource, diveGases } from './seriesState'
 import type { ProfileSegment } from '../model/dive'
 
 interface Props {
@@ -12,11 +14,23 @@ interface Props {
   selected: string
   onSelect: (value: string) => void
   onDelete: (title: string) => void
+  /** Profils avec leur gaz (démonstrations et profils mémorisés), pour le badge de gaz de chaque ligne */
+  sources: DiveSource[]
 }
 
 function TrashIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
       <path d="M10 11v6M14 11v6" />
     </svg>
@@ -39,7 +53,8 @@ function LoadIcon() {
  * Clavier : ↑ / ↓ pour parcourir, Entrée pour charger, Suppr pour supprimer, Échap pour fermer.
  * Sur mobile, la liste s'ouvre dans une fenêtre en plein écran (défilement fiable au doigt, fermeture par ✕).
  */
-export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Props) {
+export function ScenarioPicker({ scenarios, selected, onSelect, onDelete, sources }: Props) {
+  const gasFor = (title: string, demo: boolean) => sources.find((x) => x.title === title && x.demo === demo)?.gas
   const [open, setOpen] = useState(false)
   const [toDelete, setToDelete] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -131,40 +146,47 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
       const items = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('.picker-item') ?? [])]
       const k = items.indexOf(document.activeElement as HTMLButtonElement)
       const n =
-        e.key === 'Home' ? 0
-        : e.key === 'End' ? items.length - 1
-        : e.key === 'ArrowDown' ? Math.min(items.length - 1, k + 1)
-        : Math.max(0, k - 1)
+        e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? items.length - 1
+            : e.key === 'ArrowDown'
+              ? Math.min(items.length - 1, k + 1)
+              : Math.max(0, k - 1)
       items[n]?.focus()
     }
   }
 
-  const item = (value: string, title: string, profile: ProfileSegment[], deletable: boolean, description?: string) => (
-    <li key={value} className={`picker-row ${value === selected ? 'on' : ''}`}>
-      <button
-        type="button"
-        className="picker-item"
-        data-value={value}
-        title={description}
-        aria-current={value === selected ? 'true' : undefined}
-        onClick={() => choose(value)}
-      >
-        <ProfileThumb profile={profile} />
-        <span className="picker-item-title">{title}</span>
-      </button>
-      {deletable && (
+  const item = (value: string, title: string, profile: ProfileSegment[], deletable: boolean, description?: string) => {
+    const gas = gasFor(title, !deletable)
+    return (
+      <li key={value} className={`picker-row ${value === selected ? 'on' : ''}`}>
         <button
           type="button"
-          className="picker-del"
-          aria-label={`Supprimer le profil « ${title} »`}
-          title="Supprimer ce profil"
-          onClick={() => setToDelete(title)}
+          className="picker-item"
+          data-value={value}
+          title={description}
+          aria-current={value === selected ? 'true' : undefined}
+          onClick={() => choose(value)}
         >
-          <TrashIcon />
+          <ProfileThumb profile={profile} />
+          <span className="picker-item-title">{title}</span>
+          {gas && <GasBadge gases={diveGases(gas, true)} className="picker-item-gas" />}
         </button>
-      )}
-    </li>
-  )
+        {deletable && (
+          <button
+            type="button"
+            className="picker-del"
+            aria-label={`Supprimer le profil « ${title} »`}
+            title="Supprimer ce profil"
+            onClick={() => setToDelete(title)}
+          >
+            <TrashIcon />
+          </button>
+        )}
+      </li>
+    )
+  }
 
   const list = (
     <>
@@ -207,12 +229,7 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete }: Prop
           </div>
         </div>
       )}
-      <dialog
-        ref={dialogRef}
-        className="modal modal-picker"
-        aria-labelledby="picker-title"
-        onClose={() => setOpen(false)}
-      >
+      <dialog ref={dialogRef} className="modal modal-picker" aria-labelledby="picker-title" onClose={() => setOpen(false)}>
         <div className="modal-head">
           <h2 id="picker-title">Charger un profil</h2>
           <button type="button" className="icon-btn" onClick={close} aria-label="Fermer">

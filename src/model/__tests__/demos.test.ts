@@ -140,9 +140,18 @@ describe('ce que montrent les démonstrations', () => {
 const at = (title: string, t: number) => readout(run(title), t, settingsOf(title))
 
 describe('réglages des démonstrations', () => {
-  test('référence : Loisir, P1, réglages par défaut ; les démonstrations sans réglages la suivent', () => {
+  test("référence : Loisir, P1, réglages par défaut ; une démonstration à l'air sans autre réglage la suit", () => {
     expect(DEFAULT_SETUP).toEqual({ mode: 'loisir', recPreset: 'P1', settings: DEFAULT_SETTINGS })
     expect(demoSetup(demo("NDL dépassé – 16' à 30 m"))).toEqual(DEFAULT_SETUP)
+  })
+
+  test('gaz : précisé par chaque démonstration ; air partout sauf les nitrox et le multigaz', () => {
+    const nitrox = ["Nitrox 32 – 16' à 30 m", "Nitrox 32 trop profond – 15' à 40 m"]
+    for (const d of DEMO_SCENARIOS) {
+      expect(d.setup.settings.fO2, d.title).toBe(nitrox.includes(d.title) ? 0.32 : 0.21)
+      const extra = demoSetup(d).settings.decoGases.filter((g) => g.active).length
+      expect(extra, d.title).toBe(d.title.startsWith('Tech multigaz') ? 2 : 0)
+    }
   })
 
   test('Nitrox 32 : même profil que « NDL dépassé », mais sans palier', () => {

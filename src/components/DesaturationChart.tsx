@@ -153,22 +153,23 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
       </div>
       {!collapsed && (
         <>
+      {/* Légendes courtes ; l'explication complète est en infobulle (et dans le mode d'emploi) */}
       <div className="legend">
-        <span className="legend-item">
-          <i className="sw sw-ramp" /> Tension des compartiments 1 → 16
+        <span className="legend-item" title="Tension d'azote des compartiments, du 1 (période courte) au 16 (période longue)">
+          <i className="sw sw-ramp" /> Tension N₂ 1 → 16
         </span>
-        <span className="legend-item">
-          <i className="sw sw-dash-blue" /> M-value du compartiment (même couleur)
+        <span className="legend-item" title="M-value de chaque compartiment, de la même couleur que sa tension">
+          <i className="sw sw-dash-blue" /> M-value
         </span>
-        <span className="legend-item">
-          <i className="sw sw-gf-blue" /> M-value réduite par les GF{' '}
-          {gfSym ? `(${pct(s.gfHigh)} %)` : `(${pct(s.gfLow)} % → ${pct(s.gfHigh)} %)`}
+        <span className="legend-item" title="M-value réduite par les facteurs de gradient : la limite appliquée par l'ordinateur">
+          <i className="sw sw-gf-blue" /> M-value × GF{' '}
+          {gfSym ? `${pct(s.gfHigh)} %` : `${pct(s.gfLow)} → ${pct(s.gfHigh)} %`}
         </span>
         <span className="legend-item">
           <i className="sw sw-dot" /> Pression ambiante
         </span>
-        <span className="legend-item">
-          <i className="sw sw-area sw-desat" /> Sursaturation tolérée : de la pression ambiante (GF 0 %) à la M-value (GF 100 %)
+        <span className="legend-item" title="Sursaturation tolérée : de la pression ambiante (GF 0 %) à la M-value (GF 100 %)">
+          <i className="sw sw-area sw-desat" /> Sursaturation tolérée
         </span>
         <span className="legend-item">
           <i className="sw sw-dash" /> ppN₂ inspirée

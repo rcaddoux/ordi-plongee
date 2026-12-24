@@ -21,14 +21,16 @@ interface Props {
   children?: ReactNode
   /** Fenêtre discrète posée sur le graphique (description de la démonstration) */
   note?: ReactNode
-  /** Bouton « Explication » de l'en-tête (démonstration chargée) ; masqué, sans changer la ligne, quand la fenêtre est ouverte */
+  /** Bouton « Explications » de l'en-tête (démonstration chargée) ; masqué, sans changer la ligne, quand la fenêtre est ouverte */
   noteButton?: { open: boolean; onOpen: () => void }
+  /** Bas du pavé : plongées successives (affiché aussi sans profil, pour garder la série accessible) */
+  footer?: ReactNode
 }
 
 const H = 260
 const M = { top: 16, right: 14, bottom: 30, left: 40 }
 
-export function ProfileChart({ dive, t, onSeek, tech, reference, errors, children, note, noteButton }: Props) {
+export function ProfileChart({ dive, t, onSeek, tech, reference, errors, children, note, noteButton, footer }: Props) {
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [collapsed, toggle] = useCollapsed()
   const [hover, setHover] = useState<number | null>(null)
@@ -144,7 +146,7 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
             aria-hidden={noteButton.open || undefined}
             tabIndex={noteButton.open ? -1 : undefined}
           >
-            Explication
+            Explications
           </button>
         )}
         {!collapsed && !empty && (
@@ -286,6 +288,7 @@ export function ProfileChart({ dive, t, onSeek, tech, reference, errors, childre
         </>
       )}
       {!empty && children}
+      {!collapsed && footer && <div className="chart-footer">{footer}</div>}
       {!collapsed && !empty && note}
     </div>
   )

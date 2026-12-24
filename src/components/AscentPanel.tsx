@@ -33,7 +33,15 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
       )}
       {dive.finalPlan && !locked && (
         <div className="plan">
-          <p className="lead">Paliers calculés à la fin du profil saisi ({fmtMinSec(dive.bottomEnd)}, {dive.finalPlan.segments[0]?.d0 ?? 0} m), dans l’ordre de la remontée :</p>
+          {/* Résumé : départ de la remontée calculée (fin du profil saisi) et sa durée ; l'explication est dans le « ? » */}
+          <p className="lead ascent-summary">
+            <span>
+              Départ <b>{dive.finalPlan.segments[0]?.d0 ?? 0} m</b> à <b>{fmtMinSec(dive.bottomEnd)}</b>
+            </span>
+            <span>
+              DTR <b>{Math.round(dive.finalPlan.tts)} min</b>
+            </span>
+          </p>
           {dive.finalPlan.stops.length === 0 ? (
             <p>Aucun palier obligatoire{s.safetyStop ? ' ; palier de sécurité ajouté.' : '.'}</p>
           ) : (
@@ -70,25 +78,25 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
               </tbody>
             </table>
           )}
-          <p className="note">
-            Durée de la remontée finale (DTR à son départ) : {Math.round(dive.finalPlan.tts)} min. L'ordinateur la décompte ensuite pendant la remontée.
-            {multi && (
-              <>
-                {' '}Changement de gaz automatique, à la MOD :{' '}
-                {gases
-                  .slice(1)
-                  .map((g) => `${gasLabel(g)} à ${Math.floor(gasMod(g, s))} m`)
-                  .join(', ')}
-                .
-              </>
-            )}
-            {tech && (
-              <>
-                {' '}Le GF passe linéairement de {pct(s.gfLow)} % au premier palier
-            {dive.finalPlan.firstStop ? ` (${dive.finalPlan.firstStop} m)` : ''} à {pct(s.gfHigh)} % en surface.
-              </>
-            )}
-          </p>
+          {(multi || tech) && (
+            <p className="note ascent-extra">
+              {multi && (
+                <span>
+                  Gaz à la MOD :{' '}
+                  {gases
+                    .slice(1)
+                    .map((g) => `${gasLabel(g)} à ${Math.floor(gasMod(g, s))} m`)
+                    .join(', ')}
+                </span>
+              )}
+              {tech && (
+                <span>
+                  GF {pct(s.gfLow)} % au 1er palier{dive.finalPlan.firstStop ? ` (${dive.finalPlan.firstStop} m)` : ''} → {pct(s.gfHigh)} % en
+                  surface
+                </span>
+              )}
+            </p>
+          )}
         </div>
       )}
     </div>

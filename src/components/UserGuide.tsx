@@ -154,7 +154,9 @@ export function UserGuide({ open, section, onClose }: Props) {
             sommet</b>, double-cliquez dessus (ou appuyez deux fois rapidement au doigt) : les deux segments
             voisins n'en font plus qu'un. Au clavier, <b>Tab</b> passe d'un sommet à l'autre, les flèches
             le déplacent (← → : 0,1 min, ↑ ↓ : 1 m ; avec Maj : 1 min et 5 m), <b>Suppr</b> le supprime et
-            <b>Inser</b> (ou +) ajoute un sommet au milieu du segment suivant.
+            <b>Inser</b> (ou +) ajoute un sommet au milieu du segment suivant. Sous la zone de dessin, une ligne de
+            pictogrammes rappelle ces gestes (✥ déplacer, ✕ retirer, ＋ ajouter, ✎ redessiner) ; à la souris, survolez-les pour la
+            consigne complète.
           </p>
         </details>
 
@@ -165,7 +167,7 @@ export function UserGuide({ open, section, onClose }: Props) {
             titre (par exemple « Épave 30 m avec paliers »). Dans l'onglet Dessin, c'est le profil affiché, dessiné
             ou retouché, qui est mémorisé et devient le profil courant. Si ce titre existe déjà, le profil mémorisé est remplacé. Le bouton
             rond <b>Charger un profil</b> (⏏, comme sur un magnétoscope), à côté du bouton lecture sous l'écran de l'ordinateur, ouvre
-            la liste des profils : démonstrations puis profils mémorisés, chacun avec une vignette de sa courbe (sur mobile, dans une fenêtre en plein écran). Un
+            la liste des profils : démonstrations puis profils mémorisés, chacun avec une vignette de sa courbe et son gaz : AIR, NX32…, suivi de « +2 » s'il emporte deux gaz de déco (sur mobile, la liste s'ouvre en plein écran). Un
             clic sur un profil le charge et ramène la plongée à son début. Dans la liste, l'icône corbeille au bout de la ligne d'un profil
             mémorisé le supprime, après confirmation (au clavier : touche Suppr).
           </p>
@@ -315,6 +317,10 @@ export function UserGuide({ open, section, onClose }: Props) {
             <li>
               <b>Milieu</b> : <b>eau</b> (mer ou douce) et <b>altitude</b> (niveau de la mer à 2 000 m).
             </li>
+            <li>
+              <b>Ordinateur</b> : <b>propriétaire</b>, le nom affiché sur l'écran d'accueil sous la version (vide : rien
+              n'est affiché). Il est commun à tous les profils et la réinitialisation n'y touche pas.
+            </li>
           </ul>
           <p>
             <b>Réinitialiser les réglages</b> revient aux valeurs par défaut. Changer un réglage recalcule
@@ -386,8 +392,9 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li id="guide-protocole">
               <b>Protocole de remontée</b>, dans l'onglet <b>Remontée</b> du pavé « Profil de plongée » : les paliers
-              calculés à la fin du profil saisi, dans l'ordre, avec la DTR. En mode Tech, il indique aussi le GF qui
-              permet de quitter chaque palier. L'étiquette de l'onglet résume le protocole sans avoir à l'ouvrir :
+              calculés à la fin du profil saisi, dans l'ordre. Une ligne de résumé donne la profondeur et l'heure du
+              départ de la remontée et la DTR. En mode Tech, il indique aussi le GF qui permet de quitter chaque palier,
+              et, sous le tableau, la MOD des gaz de déco et l'évolution du GF du 1er palier à la surface. L'étiquette de l'onglet résume le protocole sans avoir à l'ouvrir :
               « 34 min » (durée de la remontée finale, paliers compris, comptée depuis son départ : elle ne varie pas avec le curseur, contrairement à la DTR de l'ordinateur), « sans palier », « en surface » (le profil saisi se termine en surface) ou « SOS »
               (ordinateur verrouillé en Loisir).
             </li>
@@ -412,7 +419,7 @@ export function UserGuide({ open, section, onClose }: Props) {
               <b>M-value</b> (tirets) : la tension maximale tolérée par le modèle de Bühlmann.
             </li>
             <li>
-              <b>M-value réduite par les GF</b> (tirets-points) : la limite réellement appliquée par l'ordinateur (voir
+              <b>M-value × GF</b>, la M-value réduite par les GF (tirets-points) : la limite réellement appliquée par l'ordinateur (voir
               « Facteurs de gradient » plus bas). Avec des GF différents, une ligne verticale marque le premier palier,
               où s'applique le GF bas.
             </li>
@@ -424,7 +431,7 @@ export function UserGuide({ open, section, onClose }: Props) {
               absorbe.
             </li>
             <li>
-              <b>Zone verte</b> : de la pression ambiante (GF 0 %) à la M-value (GF 100 %), c'est la sursaturation que
+              <b>Sursaturation tolérée</b> (zone verte) : de la pression ambiante (GF 0 %) à la M-value (GF 100 %), c'est la sursaturation que
               le modèle tolère. La M-value réduite se trouve à GF % de la hauteur de cette zone.
             </li>
           </ul>
@@ -434,6 +441,51 @@ export function UserGuide({ open, section, onClose }: Props) {
             boutons numérotés permettent de choisir soi-même ; un nouveau clic sur « Directeur » rétablit le suivi
             automatique. Le survol d'une courbe affiche la tension, la M-value, la M-value réduite, la pression
             ambiante, la ppN₂ inspirée et le GF99 à cet instant.
+          </p>
+        </details>
+
+        <details id="guide-serie">
+          <summary>7. Enchaîner des plongées successives</summary>
+          <p>
+            Le bandeau <b>Série</b>, en bas du pavé « Visualisation de la plongée », enchaîne plusieurs plongées
+            dans la journée. La <b>dernière plongée</b> de la série est toujours la plongée
+            en cours, celle que décrit le pavé <b>Profil de plongée</b> (tracée, saisie ou chargée avec ⏏) ; elle est
+            repérée par un crayon ✎. Les plongées qui la précèdent montrent l'effet de l'azote qu'elles laissent dans
+            les tissus.
+          </p>
+          <ul>
+            <li>
+              <b>＋ Plongée précédente</b> (ou ＋ dans le bandeau) ajoute, juste avant la plongée en cours, une copie
+              d'un profil mémorisé ou d'une démonstration. Ce n'est possible que si une plongée est chargée ou tracée.
+              La copie garde le <b>gaz</b> mémorisé avec son profil (affiché sur la pastille : AIR, NX32…) ; les autres
+              réglages de l'ordinateur sont communs à toute la série.
+            </li>
+            <li>
+              L'<b>intervalle de surface</b> entre deux plongées se choisit en cliquant dessus, de 5 min à 24 h (1 h par
+              défaut). En dessous de <b>15 min</b>, les deux plongées sont <b>consécutives</b>, comme dans les tables :
+              elles comptent comme une seule plongée, simulée d'un seul tenant (remontée, surface, redescente), avec le
+              même bloc (gaz de la seconde). L'intervalle s'affiche alors en ambre.
+            </li>
+            <li>
+              Un clic sur une pastille montre cette plongée sur l'ordinateur et dans les graphiques ; le pavé « Profil
+              de plongée » modifie toujours la plongée en cours. Le menu ⋯ d'une plongée précédente permet de la
+              dupliquer, de la déplacer ou de la supprimer. <b>Vue série</b> déplie, sous les pastilles, l'enchaînement
+              complet des plongées (profil réellement suivi, remontée comprise) ; un clic sur une plongée la sélectionne.
+            </li>
+          </ul>
+          <p>
+            Chaque plongée part de l'état laissé par la précédente : l'<b>azote résiduel</b> dans les tissus (les
+            compartiments rapides se vident en une heure environ, les lents gardent leur azote bien plus longtemps), le{' '}
+            <b>SNC</b> (qui diminue de moitié toutes les 90 minutes en surface), les <b>OTU</b> de la journée et
+            l'interdiction de vol encore en cours. Avant une plongée successive, l'ordinateur affiche l'intervalle de
+            surface écoulé à la place du logo, l'interdiction de vol restante et la désaturation en cours, comme
+            en mode surface après une plongée.
+          </p>
+          <p>
+            À retenir : avec le modèle de Bühlmann, une plongée successive sans palier change peu si l'intervalle dépasse
+            une heure, car les compartiments qui la limitent sont rapides. L'effet est net sur les plongées longues ou
+            avec paliers : remontée plus longue, paliers plus tôt et désaturation allongée par les compartiments lents.
+            La série n'est pas mémorisée : elle repart de la seule plongée en cours quand on recharge la page.
           </p>
         </details>
 
@@ -704,12 +756,17 @@ export function UserGuide({ open, section, onClose }: Props) {
           <summary>Mode surface et interdiction de vol</summary>
           <ul>
             <li>
-              Avant l'immersion, l'ordinateur est en mode surface et affiche l'heure, le logo, le nom DÉCO·SIM et la
-              version du simulateur. En dessous, une liste de contrôle rappelle les réglages : <b>GAZ</b> (gaz 1, suivi
-              du nombre de gaz supplémentaires actifs en mode Tech), <b>MOD</b> du gaz 1 (au nitrox),{' '}
-              <b>PRUDENCE</b> (Loisir) ou <b>GF</b> bas/haut (Tech) et <b>ALARMES</b> sonores. Les tissus sont à
-              l'équilibre avec l'air en surface. L'horloge est simulée : la mise à l'eau a lieu à l'heure d'ouverture
-              de la page.
+              Les écrans de surface, avant comme après la plongée, ont la même disposition : l'heure et
+              l'interdiction de vol, l'intervalle de surface, une ligne d'informations, puis la désaturation
+              (SATURATION, DESAT et mini graphique de l'azote résiduel, décrits plus bas), affichée seulement tant qu'il
+              reste de l'azote résiduel. Avant l'immersion, la
+              ligne d'informations est une liste de contrôle des réglages : <b>GAZ</b> (gaz 1, suivi du nombre de gaz
+              supplémentaires actifs en mode Tech), <b>MOD</b> du gaz 1 (au nitrox), <b>PRUDENCE</b> (Loisir) ou{' '}
+              <b>GF</b> bas/haut (Tech) et <b>ALARMES</b> sonores. Avant une première plongée, le logo, la version
+              du simulateur et le propriétaire de l'ordinateur remplacent l'intervalle de surface ; les tissus sont à l'équilibre avec l'air, l'écran
+              s'arrête donc à la ligne de réglages. Avant une plongée successive (voir la section 7), l'écran affiche l'intervalle depuis la
+              plongée précédente et l'azote qu'elle a laissé. L'horloge est simulée : la première mise à l'eau a lieu à
+              l'heure d'ouverture de la page.
             </li>
             <li>
               La plongée se termine à l'arrivée en surface, sauf si des paliers restent dus (plafond encore dépassé).
@@ -719,16 +776,21 @@ export function UserGuide({ open, section, onClose }: Props) {
               Le mode surface affiche l'<b>intervalle de surface</b> (il clignote trois fois au passage en mode surface
               pendant la lecture) et, en haut à droite, le temps d'<b>interdiction de vol</b> (précédé d'un
               avion ✈) : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou
-              une infraction (recommandations DAN). Une ligne résume la dernière plongée : profondeur maximale
+              une infraction (recommandations DAN). Après plusieurs plongées, la plus longue des interdictions en cours
+              s'applique. Une ligne résume la dernière plongée : profondeur maximale
               (<b>MAX</b>), <b>DURÉE</b> et, au nitrox, <b>SNC</b> résiduel (il diminue de moitié toutes les 90 minutes).
             </li>
             <li>
-              En bas de l'écran, une version simplifiée du graphique « % M-value surface » montre la désaturation des 16
-              compartiments : une barre par compartiment, d'une seule couleur, en orange si elle dépasse encore le GF
-              haut, marqué par un trait pointillé. Au-dessus, <b>SATURATION</b> donne le % M-value surface du
-              compartiment directeur et <b>DESAT</b> le temps de désaturation : durée, en restant en surface, pour que
-              chaque compartiment revienne à moins de 0,02 bar de l'équilibre avec l'air. Contrairement à
-              l'interdiction de vol, forfaitaire, ce temps découle du modèle de Bühlmann.
+              En bas de l'écran, un mini graphique montre l'<b>azote résiduel</b> des 16 compartiments : pour chacun,
+              l'azote qu'il contient encore au-delà de l'équilibre avec l'air en surface (du plus rapide, à gauche, au
+              plus lent). Les compartiments rapides se vident en une heure environ, les lents gardent leur azote
+              pendant des heures : c'est cet azote que la plongée suivante retrouvera. L'échelle est en racine carrée,
+              pour que les petites quantités restent visibles ; une barre disparaît quand son compartiment est
+              désaturé, et passe en orange s'il dépasse encore le GF haut. Au-dessus, <b>SATURATION</b> donne le %
+              M-value surface du compartiment directeur et <b>DESAT</b> le temps de désaturation : durée, en restant
+              en surface, pour que chaque compartiment revienne à moins de 0,02 bar de l'équilibre avec l'air.
+              Contrairement à l'interdiction de vol, forfaitaire, ce temps découle du modèle de Bühlmann. Une fois
+              tous les compartiments désaturés, ces trois indications disparaissent.
             </li>
           </ul>
         </details>

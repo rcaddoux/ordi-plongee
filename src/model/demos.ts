@@ -1,4 +1,4 @@
-import type { Settings } from './buhlmann'
+import { DEFAULT_SETTINGS, type Settings } from './buhlmann'
 import type { ProfileSegment } from './dive'
 import type { DisplayMode, RecPreset } from './modes'
 import { type ComputerSetup, DEFAULT_SETUP } from './setup'
@@ -9,8 +9,11 @@ export interface DemoScenario {
   /** Explication pédagogique pour des plongeurs en formation : ce que montre la démonstration */
   description: string
   profile: ProfileSegment[]
-  /** Réglages imposés par la démonstration, en plus des réglages par défaut */
-  setup?: { mode?: DisplayMode; recPreset?: RecPreset; settings?: Partial<Settings> }
+  /**
+   * Réglages imposés par la démonstration, en plus des réglages par défaut. Le gaz (gaz 1) est
+   * toujours précisé : il suit le profil quand la démonstration entre dans une série de plongées.
+   */
+  setup: { mode?: DisplayMode; recPreset?: RecPreset; settings: Partial<Settings> & Pick<Settings, 'fO2'> }
 }
 
 /** Morceau d'explication : texte simple, ou renvoi vers une autre démonstration (`demo` : son titre) */
@@ -43,9 +46,9 @@ export function descriptionParts(description: string): DescriptionPart[] {
  */
 export function demoSetup(demo: DemoScenario): ComputerSetup {
   return {
-    mode: demo.setup?.mode ?? DEFAULT_SETUP.mode,
-    recPreset: demo.setup?.recPreset ?? DEFAULT_SETUP.recPreset,
-    settings: { ...DEFAULT_SETUP.settings, ...demo.setup?.settings },
+    mode: demo.setup.mode ?? DEFAULT_SETUP.mode,
+    recPreset: demo.setup.recPreset ?? DEFAULT_SETUP.recPreset,
+    settings: { ...DEFAULT_SETUP.settings, ...demo.setup.settings },
   }
 }
 
@@ -56,6 +59,12 @@ const dive = (time: number, depth: number): [number, number][] => [
   [depth, depth / 20],
   [depth, time - depth / 20],
 ]
+
+/** Gaz respirés (fraction d'O₂) */
+const AIR = 0.21
+const NX32 = 0.32
+/** Mode Tech sans gaz supplémentaire : la plongée se fait entièrement au gaz 1 */
+const NO_DECO_GASES = DEFAULT_SETTINGS.decoGases.map((g) => ({ ...g, active: false }))
 
 /** Remontée rapide de démonstration (m/min) */
 const FAST = 27
@@ -71,12 +80,14 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Une longue plongée tranquille à faible profondeur. À 12 m, l'azote entre lentement dans le corps : le temps sans palier reste confortable tout au long de la plongée et la remontée se fait sans palier obligatoire. Regardez les compartiments qui se chargent le plus : ce sont les compartiments « lents », qui ont le temps de se remplir quand la plongée dure. À comparer avec « Plongée profonde ».",
     profile: seg(dive(90, 12)),
+    setup: { settings: { fO2: AIR } },
   },
   {
     title: "Plongée profonde – 13' à 50 m",
     description:
       "Une plongée courte mais profonde. À 50 m, l'azote entre très vite : le temps sans palier fond en quelques minutes et des paliers deviennent obligatoires. Ce sont cette fois les compartiments « rapides » qui se chargent le plus. Bien que la plongée soit presque sept fois plus courte que « Plongée longue », la remontée est bien plus longue et l'interdiction de vol passe à 24 h.",
     profile: seg(dive(13, 50)),
+    setup: { settings: { fO2: AIR } },
   },
   {
     // NDL atteint à 13 min (descente comprise) ; 3 min de plus au fond
@@ -84,6 +95,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Le temps sans palier (NDL) diminue au fil de la plongée et atteint zéro à 13 minutes. En restant seulement 3 minutes de plus au fond, la plongée change de nature : l'ordinateur impose un palier, la remontée s'allonge et l'interdiction de vol passe de 12 h à 24 h. Observez le moment où l'écran passe du temps sans palier à l'annonce du palier. Au Nitrox, la même plongée reste sans palier : voir « Nitrox 32 ».",
     profile: seg(dive(16, 30)),
+    setup: { settings: { fO2: AIR } },
   },
   {
     // Même profil que « NDL dépassé », au Nitrox 32
@@ -91,7 +103,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Même plongée que « NDL dépassé », mais au Nitrox 32 : le mélange contient moins d'azote, donc le corps en absorbe moins. Le temps sans palier dure plus longtemps et la plongée se termine sans palier obligatoire. En contrepartie, on respire plus d'oxygène : la ppO₂ et le pourcentage SNC, qui mesure l'exposition à l'oxygène, sont plus élevés qu'à l'air.",
     profile: seg(dive(16, 30)),
-    setup: { settings: { fO2: 0.32 } },
+    setup: { settings: { fO2: NX32 } },
   },
   {
     // ppO₂ max 1,4 : MOD du Nitrox 32 à 33 m, dépassée de 7 m
@@ -99,7 +111,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Chaque Nitrox a une profondeur à ne pas dépasser, la MOD : ici 33 m, avec une ppO₂ maximale de 1,4 bar. À 40 m, l'oxygène devient dangereux : l'ordinateur déclenche l'alarme de ppO₂ et le SNC monte vite. À retenir : avant de plonger au Nitrox, on vérifie sa MOD, et pendant la plongée on reste au-dessus.",
     profile: seg(dive(15, 40)),
-    setup: { settings: { fO2: 0.32, maxPpO2: 1.4 } },
+    setup: { settings: { fO2: NX32, maxPpO2: 1.4 } },
   },
   {
     // À comparer avec la même plongée en prudence P2
@@ -107,7 +119,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Le niveau de prudence règle la marge de sécurité de l'ordinateur. En P0, le niveau le plus faible, l'ordinateur accepte de s'approcher davantage des limites du modèle : cette plongée reste sans palier obligatoire, mais de justesse, avec à peine une minute de temps sans palier en réserve. À comparer avec « Prudence P2 ».",
     profile: seg(dive(20, 25)),
-    setup: { recPreset: 'P0' },
+    setup: { recPreset: 'P0', settings: { fO2: AIR } },
   },
   {
     // À comparer avec la même plongée en prudence P0
@@ -115,7 +127,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Même plongée qu'en « Prudence P0 », avec le niveau de prudence le plus élevé. L'ordinateur garde plus de marge : le temps sans palier affiché est plus court d'environ 5 minutes et un palier devient obligatoire vers 17 minutes. Choisir P2 est utile quand on est fatigué, qu'on a froid, qu'on enchaîne plusieurs jours de plongée ou qu'on reprend après une longue pause.",
     profile: seg(dive(20, 25)),
-    setup: { recPreset: 'P2' },
+    setup: { recPreset: 'P2', settings: { fO2: AIR } },
   },
   {
     // GF bas trop bas (mode Tech, air) : premier palier à 27 m au lieu de 18 m ; pendant ces paliers
@@ -125,14 +137,14 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "En mode Tech, la prudence se règle avec deux « gradient factors » (GF) : le premier décide de la profondeur des premiers paliers, le second de la marge gardée à la sortie. Ici, le premier est réglé trop bas : les paliers commencent dès 27 m. À cette profondeur, les compartiments lents continuent d'absorber de l'azote au lieu d'en éliminer. Résultat : 5 minutes de remontée en plus et des compartiments lents plus chargés à la sortie. À comparer avec « GF 50/85 ».",
     profile: seg(dive(25, 45)),
-    setup: { mode: 'tech', settings: { gfLow: 0.1, gfHigh: 0.85 } },
+    setup: { mode: 'tech', settings: { fO2: AIR, decoGases: NO_DECO_GASES, gfLow: 0.1, gfHigh: 0.85 } },
   },
   {
     title: "GF 50/85 – 25' à 45 m",
     description:
       "Même plongée, avec un réglage équilibré : les premiers paliers commencent à 18 m, la remontée est plus courte de 5 minutes et les compartiments lents sortent moins chargés. Des paliers plus profonds ne sont donc pas forcément plus sûrs. Comparez les courbes du graphique « au cours du temps » avec celles de « GF 10/85 mal réglé ».",
     profile: seg(dive(25, 45)),
-    setup: { mode: 'tech', settings: { gfLow: 0.5, gfHigh: 0.85 } },
+    setup: { mode: 'tech', settings: { fO2: AIR, decoGases: NO_DECO_GASES, gfLow: 0.5, gfHigh: 0.85 } },
   },
   {
     // Mode Tech, GF 30/80, Nitrox 50 (MOD 22 m) et O₂ (MOD 6 m) comme gaz de décompression
@@ -143,6 +155,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     setup: {
       mode: 'tech',
       settings: {
+        fO2: AIR,
         gfLow: 0.3,
         gfHigh: 0.8,
         decoGases: [
@@ -164,6 +177,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
       [15, 2],
       [15, 10],
     ]),
+    setup: { settings: { fO2: AIR } },
   },
   {
     // Mêmes profondeurs et durées que le profil normal, dans l'ordre inverse
@@ -176,6 +190,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
       [35, 1],
       [35, 6.25],
     ]),
+    setup: { settings: { fO2: AIR } },
   },
   {
     // 40 → 35 m à 10 m/min, puis 35 → 15 m à 27 m/min ; l'ordinateur gère ensuite la remontée
@@ -183,6 +198,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Une remontée trop rapide : de 35 à 15 m à 27 m/min, presque trois fois la vitesse prévue (10 m/min). L'ordinateur déclenche l'alarme de vitesse : la flèche et la vitesse s'affichent en rouge. Remonter trop vite empêche l'azote de s'éliminer progressivement et augmente le risque d'accident de décompression. Dès l'alarme, on ralentit.",
     profile: seg([...dive(15, 40), [35, 0.5], [15, Math.round((20 / FAST) * 100) / 100]]),
+    setup: { settings: { fO2: AIR } },
   },
   {
     // 60 → 10 m à 10 m/min, 10 → 2 m à 27 m/min, redescente à 9 m en 1 min ; l'ordinateur termine
@@ -190,6 +206,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Cette plongée impose des paliers. Le plongeur remonte trop vite jusqu'à 2 m, au-dessus de son palier : l'ordinateur déclenche l'alarme de palier. Il redescend aussitôt à 9 m et termine ses paliers : l'ordinateur ne compte pas d'infraction. Le bon réflexe : redescendre sans attendre sous la profondeur du palier. À comparer avec « Paliers non exécutés ».",
     profile: seg([...dive(10, 60), [10, 5], [2, 0.3], [9, 1]]),
+    setup: { settings: { fO2: AIR } },
   },
   {
     // 60 → 10 m à 10 m/min, 10 → 2 m à 27 m/min, puis sortie de l'eau sans réimmersion
@@ -197,6 +214,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Même début que « Alarme de palier », mais le plongeur sort de l'eau sans faire ses paliers. L'ordinateur relève une infraction : il affiche SOS et se verrouille, sans plus calculer de paliers. C'est la situation à éviter absolument, car le risque d'accident de décompression est élevé. Après des paliers manqués, on ne replonge pas et on prévient l'encadrement.",
     profile: seg([...dive(10, 60), [10, 5], [2, 0.3], [0, 0.2]]),
+    setup: { settings: { fO2: AIR } },
   },
   {
     // Deux remontées rapides depuis 40 m, chacune suivie d'une redescente, puis 5 min à 20 m ;
@@ -218,5 +236,6 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
       [20, 0.7],
       [20, 5],
     ]),
+    setup: { settings: { fO2: AIR } },
   },
 ]

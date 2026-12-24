@@ -252,9 +252,12 @@ table.data td { border-bottom: 1px solid #242729; padding: 5px 6px; }
 .lcd-status { margin-top: 10px; font-size: 0.72rem; text-align: center; color: #bdbdbd; letter-spacing: 0.05em; min-height: 1.2em; }
 @keyframes blink { to { visibility: hidden; } }
 /* Logo (pas d'intervalle de surface) : même hauteur que libellé + valeur */
-.lcd-logo-text { text-align: left; line-height: 1.15; }
+.lcd-logo-text { text-align: left; line-height: 1.15; min-width: 0; }
 .lcd-logo-name { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.06em; }
 .lcd-logo-version { font-size: 0.8rem; color: var(--text-secondary); letter-spacing: 0.04em; }
+/* Propriétaire, sous la version (réglable dans l'onglet « Ordinateur » des réglages) */
+.lcd-logo-owner { font-size: 0.7rem; color: var(--text-secondary); margin-top: 3px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-mono .lcd-logo-owner { color: var(--lcd-ink); opacity: 0.75; }
 .app-logo { flex: none; display: block; }
 .logo-dial { fill: #191919; stroke: #2e3236; }
 .logo-grid { stroke: #2e3236; }
@@ -789,6 +792,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .settings-tabs { display: flex; width: 100%; margin: 16px 0 14px; }
 .settings-tabs button { flex: 1; font-size: 0.88rem; padding: 7px 6px; white-space: nowrap; }
 .settings-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Cinq onglets : sur petit écran, police et marges réduites pour qu'aucun ne soit coupé */
+@media (max-width: 420px) { .settings-tabs button { flex: 1 1 auto; font-size: 0.78rem; padding: 7px 3px; } }
 /* Hauteur minimale : la fenêtre ne saute pas d'un onglet à l'autre */
 @media (min-width: 821px) { .settings-tabpanel { min-height: 340px; } }
 .settings-tabpanel .grid2:first-child { margin-top: 0; }
@@ -837,7 +842,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .skin-mono .mini-bar.mini-lead, .skin-mono .mini-over { opacity: 1; }
 .mini-simple { fill: #4fe0b8; }
 .skin-mono .mini-simple { fill: var(--lcd-ink); opacity: 0.8; }
-/* Écran de surface : saturation, désaturation et mini-graphique simplifié dans l'espace libre du bas */
+/* Écran de surface : saturation, désaturation et azote résiduel dans l'espace libre du bas */
 .lcd-surface-mini { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 0 2px; }
 .lcd-surface-head {
   flex: none; display: flex; justify-content: space-between; align-items: baseline;
@@ -845,16 +850,14 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .lcd-surface-head .lcd-label { margin-right: 4px; }
 .lcd-surface-mini .lcd-mini { flex: 1 1 auto; min-height: 0; margin: 0 14%; }
-/* Repère du GF haut (écran de surface) */
-.mini-gf { stroke: var(--warning); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
-.skin-mono .mini-gf { stroke: var(--lcd-ink); opacity: 0.6; }
+/* Azote résiduel (écran de surface) : ligne de base des compartiments désaturés */
+.mini-base { stroke: #4fe0b8; stroke-width: 1; opacity: 0.35; }
+.skin-mono .mini-base { stroke: var(--lcd-ink); opacity: 0.4; }
 /* Résumé de la dernière plongée (écran de surface) */
 .lcd-lastdive { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); }
 /* Intervalle de surface pendant la lecture : les deux-points battent la seconde */
 .lcd-colon-blink { animation: blink 1s steps(2, start) infinite; }
 @media (prefers-reduced-motion: reduce) { .lcd-colon-blink { animation: none; } }
-/* Avant la plongée : liste de contrôle des réglages sous le logo */
-.lcd-predive { padding-top: 12px; }
 
 /* Témoin de batterie, en haut à droite de l'écran */
 .lcd { position: relative; }
@@ -918,3 +921,152 @@ input.switch:disabled { cursor: not-allowed; opacity: 0.55; }
 input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .check:has(input.switch) { align-items: center; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { input.switch, input.switch::before { transition: none; } }
+
+/* ---------- Plongées successives : bandeau de la série et vue série ---------- */
+/* En bas du pavé « Visualisation de la plongée », séparé par un trait ; les fenêtres s'ouvrent vers le haut */
+.chart-footer { margin: 12px -14px -14px; border-top: 1px solid var(--border); }
+.chart-footer .series-panel { background: none; border: 0; border-radius: 0 0 12px 12px; }
+.chart-footer .series-pop { top: auto; bottom: 100%; margin: 0 0 4px; }
+/* Pavé de la série : bandeau des plongées, puis la vue de la série quand elle est ouverte */
+.series-panel {
+  position: relative; z-index: 5;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+}
+.series-bar { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.series-view-body { border-top: 1px solid var(--border); padding: 2px 12px 8px; }
+.series-bar-solo { padding: 6px 10px; }
+.series-label { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); flex: none; }
+.series-track {
+  display: flex; align-items: center; gap: 0; flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: thin; padding: 2px 2px;
+}
+.series-item { display: flex; align-items: center; flex: none; }
+.series-gap { position: relative; display: flex; align-items: center; padding: 0 4px; }
+.series-gap::before, .series-gap::after {
+  content: ''; width: 14px; border-top: 1px dashed var(--text-secondary); opacity: 0.6;
+}
+.series-interval {
+  background: transparent; border: 1px dashed var(--border); border-radius: 999px;
+  color: var(--text-secondary); font-size: 0.78rem; padding: 2px 8px; cursor: pointer; white-space: nowrap;
+}
+.series-interval:hover, .series-interval[aria-expanded='true'] { color: var(--text-primary); border-color: var(--text-secondary); }
+.series-pill {
+  position: relative; display: inline-flex; align-items: stretch;
+  border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px;
+}
+.series-pill.on { border-color: var(--accent); background: rgba(51, 140, 237, 0.16); }
+.series-pill-main {
+  display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 0;
+  padding: 4px 4px 4px 6px; cursor: pointer; color: var(--text-primary); font-size: 0.82rem; white-space: nowrap;
+}
+.series-num {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--surface-1); font-size: 0.72rem; font-weight: 700;
+}
+.series-pill.on .series-num { background: var(--accent); color: #fff; }
+.series-meta { color: var(--text-secondary); }
+.series-pill.on .series-meta { color: var(--text-primary); }
+.series-more {
+  background: transparent; border: 0; border-left: 1px solid var(--border); color: var(--text-secondary);
+  padding: 0 7px; cursor: pointer; font-size: 0.9rem; border-radius: 0 8px 8px 0;
+}
+.series-more:hover, .series-more[aria-expanded='true'] { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+.series-add {
+  flex: none; background: transparent; border: 1px dashed var(--border); border-radius: 8px;
+  color: var(--accent); padding: 5px 10px; cursor: pointer; font-size: 0.82rem; white-space: nowrap;
+}
+.series-add:hover { border-color: var(--accent); }
+.series-view {
+  flex: none; background: transparent; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text-secondary); padding: 5px 10px; cursor: pointer; font-size: 0.82rem; white-space: nowrap;
+}
+.series-view.on { border-color: var(--accent); background: rgba(51, 140, 237, 0.16); color: var(--text-primary); }
+.series-pop {
+  position: absolute; top: 100%; z-index: 30; margin-top: 4px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); padding: 10px;
+}
+.series-pop-title { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; white-space: nowrap; }
+.series-pop-grid { display: grid; grid-template-columns: repeat(5, auto); gap: 6px; }
+.series-pop-grid .chip { font-size: 0.78rem; padding: 3px 8px; white-space: nowrap; }
+.series-menu { display: flex; flex-direction: column; padding: 4px; min-width: 130px; transform: translateX(-100%); }
+.series-menu button {
+  background: transparent; border: 0; text-align: left; padding: 7px 10px; border-radius: 6px;
+  color: var(--text-primary); cursor: pointer; font-size: 0.85rem;
+}
+.series-menu button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+.series-menu button:disabled { opacity: 0.4; cursor: default; }
+.series-menu button.danger { color: #ff8a80; }
+.series-panel.compact .series-bar { gap: 8px; }
+.series-panel.compact .series-pill-main { padding: 4px 3px 4px 5px; }
+.series-panel.compact .series-gap::before, .series-panel.compact .series-gap::after { width: 6px; }
+.series-panel.compact .series-label { display: none; }
+.series-frieze { position: relative; margin-top: 10px; }
+.series-frieze svg { width: 100%; height: 150px; display: block; }
+.frieze-surface { stroke: var(--border); stroke-width: 1; }
+.frieze-dive { fill: none; stroke: #4aa3ff; stroke-width: 2; stroke-linejoin: round; }
+.frieze-cut { stroke: var(--text-secondary); stroke-dasharray: 3 4; stroke-width: 1; }
+.frieze-labels { position: relative; height: 20px; font-size: 0.78rem; color: var(--text-secondary); }
+.frieze-labels .frieze-gap, .frieze-labels .frieze-name { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.frieze-labels .frieze-gap { top: -150px; background: var(--surface-1); padding: 0 4px; }
+.series-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+.series-pill.on .series-name { color: var(--text-primary); }
+.series-add-list { width: 280px; max-height: min(340px, 60vh); overflow-y: auto; flex-wrap: nowrap; }
+.series-add-list .series-pop-title { padding: 6px 10px 0; margin-bottom: 2px; }
+.series-add-list button { display: flex; align-items: center; gap: 8px; flex: none; }
+.series-src-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.series-src-group {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary);
+  padding: 8px 10px 2px; flex: none;
+}
+.series-pill.current:not(.on) { border-style: dashed; border-color: rgba(51, 140, 237, 0.6); }
+.series-pencil { color: var(--accent); flex: none; }
+.series-gap-add .series-add { padding: 2px 8px; border-radius: 999px; font-size: 0.85rem; }
+.series-add:disabled { color: var(--text-secondary); opacity: 0.5; cursor: not-allowed; }
+.series-add:disabled:hover { border-color: var(--border); }
+/* Après le ＋, pas de pointillés : ceux de l'intervalle qui suit suffisent */
+.series-gap-add::after { content: none; }
+.series-gap-add { padding: 0 0 0 4px; }
+/* Plongées consécutives (< 15 min) : liaison pleine, intervalle ambré */
+.series-gap.consecutive::before, .series-gap.consecutive::after { border-top: 2px solid #f2c14e; opacity: 0.7; width: 8px; }
+.series-gap.consecutive .series-interval { border-style: solid; border-color: rgba(242, 193, 78, 0.6); color: #f2c14e; }
+.series-pop-note { font-size: 0.75rem; color: #f2c14e; margin: -4px 0 8px; }
+.series-gas {
+  font-size: 0.7rem; font-weight: 600; padding: 0 5px; border-radius: 4px; line-height: 1.5;
+  background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); letter-spacing: 0.02em;
+}
+.series-gas.nitrox { background: rgba(120, 200, 80, 0.16); color: #a6dd84; }
+.series-src-gas { margin-left: auto; flex: none; }
+/* Menu de chargement des profils : gaz de la plongée en bout de ligne */
+.picker-item-gas { margin-left: auto; flex: none; }
+.series-notice {
+  margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; font-size: 0.85rem;
+  border: 1px solid rgba(51, 140, 237, 0.55); background: rgba(51, 140, 237, 0.1);
+}
+.frieze-unit { cursor: pointer; }
+.frieze-hit { fill: transparent; }
+.frieze-unit:hover .frieze-hit { fill: rgba(255, 255, 255, 0.03); }
+.frieze-unit.on .frieze-hit { fill: rgba(51, 140, 237, 0.08); }
+.frieze-unit:not(.on) .frieze-dive { stroke: #79a9d6; opacity: 0.7; }
+.frieze-labels button.frieze-name {
+  background: none; border: 0; padding: 0 4px; font: inherit; color: var(--text-secondary); cursor: pointer;
+}
+.frieze-labels button.frieze-name.on { color: var(--text-primary); font-weight: 600; }
+/* Écran de surface : les deux dernières lignes s'alignent sur les mêmes bords que l'heure et
+   l'interdiction de vol (premier élément à gauche, dernier à droite) ; le mini graphique de l'azote
+   résiduel occupe toute la largeur, à hauteur limitée, centré dans l'espace restant */
+.lcd-lastdive { display: flex; justify-content: space-between; padding: 5px 0; }
+.lcd-surface-mini { padding: 6px 0 2px; }
+/* Sans azote résiduel, la ligne d'infos termine l'écran : pas de trait de séparation au-dessus du vide */
+.lcd-info.lcd-last-row { border-bottom: none; }
+.lcd-surface-head { margin-bottom: 0; }
+/* Même hauteur de graphique en Loisir et en Tech (écran plus haut : marge répartie autour) */
+.lcd-surface-mini .lcd-mini { flex: 0 1 46px; margin: auto 0; padding-top: 4px; }
+/* Aide du dessin : gestes en pictogrammes sur une ligne (phrase complète en infobulle) */
+.sketch-tips { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.75rem; }
+.sketch-gesture { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: help; }
+.sketch-gesture-icon { color: var(--accent); font-size: 0.85rem; line-height: 1; }
+.sketch-hint-small { font-size: 0.75rem; opacity: 0.8; }
+/* Onglet Remontée : résumé sur une ligne, détails des gaz et des GF en dessous */
+.ascent-summary { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ascent-extra { display: flex; flex-direction: column; gap: 2px; }

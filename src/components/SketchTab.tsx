@@ -4,6 +4,9 @@ import { SketchPad } from './SketchPad'
 import { useMediaQuery } from './useMediaQuery'
 import type { Scenario } from '../hooks/useScenarios'
 
+/** Hauteur de la zone de dessin dans le pavé « Profil de plongée » (px) */
+const PANEL_HEIGHT = 234
+
 interface Props {
   profile: ProfileSegment[]
   maxAscentRate: number
@@ -55,10 +58,13 @@ export function SketchTab({ profile, maxAscentRate, onApply, scenarios, saveTitl
     <div className="sketch-tab">
       {mobile ? (
         <>
-          <p className="sketch-intro">
-            Tracez le profil du doigt : il est converti en segments, que vous pourrez ensuite ajuster dans l'onglet
-            « Segments ».
-          </p>
+          {/* Consigne seulement tant qu'il n'y a pas de profil : ensuite, le bouton parle de lui-même */}
+          {profile.length === 0 && (
+            <p className="sketch-intro">
+              Tracez le profil du doigt : il est converti en segments, que vous pourrez ensuite ajuster dans l'onglet
+              « Segments ».
+            </p>
+          )}
           <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
             {profile.length > 0 ? 'Modifier ou redessiner le profil' : 'Dessiner le profil'}
           </button>
@@ -67,6 +73,8 @@ export function SketchTab({ profile, maxAscentRate, onApply, scenarios, saveTitl
         !open && (
           <SketchPad
             {...common}
+            // Dans le pavé : 10 % moins haut que la hauteur par défaut (260 px)
+            height={PANEL_HEIGHT}
             onApply={onApply}
             extra={
               <button

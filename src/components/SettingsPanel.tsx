@@ -16,16 +16,23 @@ interface Props {
   recPreset: RecPreset
   onRecPreset: (p: RecPreset) => void
   onMode: (m: DisplayMode) => void
+  /** Propriétaire affiché sur l'écran d'accueil : préférence de l'appareil, commune à tous les profils */
+  owner: string
+  onOwner: (v: string) => void
 }
 
+/** Longueur maximale du propriétaire (une ligne de l'écran d'accueil) */
+export const OWNER_MAX = 32
+
 /** Onglets des réglages */
-export type SettingsTab = 'calcul' | 'gaz' | 'remontee' | 'milieu'
+export type SettingsTab = 'calcul' | 'gaz' | 'remontee' | 'milieu' | 'ordinateur'
 
 const TABS: [SettingsTab, string][] = [
   ['calcul', 'Conservatisme'],
   ['gaz', 'Gaz'],
   ['remontee', 'Remontée'],
   ['milieu', 'Milieu'],
+  ['ordinateur', 'Ordinateur'],
 ]
 
 interface TabProps {
@@ -34,7 +41,7 @@ interface TabProps {
   onTab: (t: SettingsTab) => void
 }
 
-export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPreset, tab, onTab }: Props & TabProps) {
+export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPreset, owner, onOwner, tab, onTab }: Props & TabProps) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v })
   // Flèches gauche / droite, Début / Fin : passage d'un onglet à l'autre (motif « tabs » WAI-ARIA)
   const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -289,6 +296,25 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
               </select>
             </label>
           </div>
+        )}
+
+        {tab === 'ordinateur' && (
+          <>
+            <label className="field">
+              <span>Propriétaire</span>
+              <input
+                type="text"
+                value={owner}
+                maxLength={OWNER_MAX}
+                placeholder="Nom, club…"
+                onChange={(e) => onOwner(e.target.value)}
+              />
+            </label>
+            <p className="hint">
+              Affiché sur l'écran d'accueil, sous la version. Laissez vide pour ne rien afficher. Ce réglage est commun à
+              tous les profils et n'est pas touché par la réinitialisation.
+            </p>
+          </>
         )}
       </div>
 

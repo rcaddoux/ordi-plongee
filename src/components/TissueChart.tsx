@@ -23,6 +23,8 @@ interface Props {
   tech: boolean
   /** Temps écoulé depuis le début de la plongée (min) */
   t: number
+  /** Interface simple : vue « % M-value surface » seule, sans les onglets Pression et Tableau */
+  simple?: boolean
 }
 
 type Mode = 'pressure' | 'gf' | 'table'
@@ -42,9 +44,11 @@ interface Row {
 const H = 250
 const M = { top: 18, right: 12, bottom: 34, left: 44 }
 
-export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
+export function TissueChart({ tissues, depth, s, leading, tech, t, simple = false }: Props) {
+  const [chosenMode, setMode] = useState<Mode>('gf')
+  // Le choix fait en mode avancé est gardé et revient avec lui
+  const mode: Mode = simple ? 'gf' : chosenMode
   const limitName = tech ? `GF haut (${Math.round(s.gfHigh * 100)} %)` : 'Limite de prudence'
-  const [mode, setMode] = useState<Mode>('gf')
   const [hover, setHover] = useState<number | null>(null)
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const [collapsed, toggle] = useCollapsed()
@@ -99,7 +103,7 @@ export function TissueChart({ tissues, depth, s, leading, tech, t }: Props) {
     <div className="chart" ref={wrapRef}>
       <div className="chart-head">
         <PanelTitle collapsed={collapsed} onToggle={toggle} help="guide-compartiments" helpLabel="Charge en azote des 16 compartiments">Charge en azote des 16 compartiments à {fmtMinSec(t)}</PanelTitle>
-        {!collapsed && (
+        {!collapsed && !simple && (
         <div className="seg" role="tablist" aria-label="Mode d'affichage">
           {(
             [

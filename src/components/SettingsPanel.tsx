@@ -19,6 +19,8 @@ interface Props {
   /** Propriétaire affiché sur l'écran d'accueil : préférence de l'appareil, commune à tous les profils */
   owner: string
   onOwner: (v: string) => void
+  /** Interface avancée : choix Loisir / Tech ; en interface simple, l'ordinateur reste en Loisir */
+  advanced: boolean
 }
 
 /** Longueur maximale du propriétaire (une ligne de l'écran d'accueil) */
@@ -41,7 +43,7 @@ interface TabProps {
   onTab: (t: SettingsTab) => void
 }
 
-export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPreset, owner, onOwner, tab, onTab }: Props & TabProps) {
+export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPreset, owner, onOwner, advanced, tab, onTab }: Props & TabProps) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...s, [k]: v })
   // Flèches gauche / droite, Début / Fin : passage d'un onglet à l'autre (motif « tabs » WAI-ARIA)
   const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -60,22 +62,30 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
 
   return (
     <div className="tab-body">
-      <div className="gf-block">
-        <div className="gf-title" id="mode-label">Mode de fonctionnement</div>
-        <div className="mode-switch" role="radiogroup" aria-labelledby="mode-label">
-          {(
-            [
-              ['loisir', 'Loisir', 'Informations essentielles'],
-              ['tech', 'Tech', 'GF et informations avancées'],
-            ] as const
-          ).map(([k, label, sub]) => (
-            <button key={k} role="radio" aria-checked={mode === k} className={mode === k ? 'on' : ''} onClick={() => onMode(k)}>
-              <b>{label}</b>
-              <small>{sub}</small>
-            </button>
-          ))}
+      {!advanced && (
+        <p className="hint settings-level-note">
+          Interface simple : l'ordinateur est en mode Loisir. Passez en <b>Avancé</b> (en haut de la page) pour le mode
+          Tech et ses facteurs de gradient.
+        </p>
+      )}
+      {advanced && (
+        <div className="gf-block">
+          <div className="gf-title" id="mode-label">Mode de fonctionnement</div>
+          <div className="mode-switch" role="radiogroup" aria-labelledby="mode-label">
+            {(
+              [
+                ['loisir', 'Loisir', 'Informations essentielles'],
+                ['tech', 'Tech', 'GF et informations avancées'],
+              ] as const
+            ).map(([k, label, sub]) => (
+              <button key={k} role="radio" aria-checked={mode === k} className={mode === k ? 'on' : ''} onClick={() => onMode(k)}>
+                <b>{label}</b>
+                <small>{sub}</small>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="seg settings-tabs" role="tablist" aria-label="Catégories de réglages">
         {TABS.map(([k, label]) => (
@@ -107,8 +117,8 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
               ))}
             </div>
             <p className="hint">
-              P0 → P2 : de moins en moins de temps sans palier, des paliers plus longs. Passez en mode Tech pour régler
-              finement le calcul.
+              P0 → P2 : de moins en moins de temps sans palier, des paliers plus longs.
+              {advanced && ' Passez en mode Tech pour régler finement le calcul.'}
             </p>
           </div>
         )}

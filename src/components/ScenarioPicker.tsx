@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Scenario } from '../hooks/useScenarios'
-import { DEMO_SCENARIOS } from '../model/demos'
+import { DEMO_SCENARIOS, isAdvancedDemo } from '../model/demos'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DEMO } from './scenarioValue'
 import { ProfileThumb } from './ProfileThumb'
@@ -16,6 +16,8 @@ interface Props {
   onDelete: (title: string) => void
   /** Profils avec leur gaz (démonstrations et profils mémorisés), pour le badge de gaz de chaque ligne */
   sources: DiveSource[]
+  /** Interface avancée : toutes les démonstrations ; sinon, sans celles du mode Tech */
+  advanced: boolean
 }
 
 function TrashIcon() {
@@ -53,7 +55,8 @@ function LoadIcon() {
  * Clavier : ↑ / ↓ pour parcourir, Entrée pour charger, Suppr pour supprimer, Échap pour fermer.
  * Sur mobile, la liste s'ouvre dans une fenêtre en plein écran (défilement fiable au doigt, fermeture par ✕).
  */
-export function ScenarioPicker({ scenarios, selected, onSelect, onDelete, sources }: Props) {
+export function ScenarioPicker({ scenarios, selected, onSelect, onDelete, sources, advanced }: Props) {
+  const demos = advanced ? DEMO_SCENARIOS : DEMO_SCENARIOS.filter((d) => !isAdvancedDemo(d))
   const gasFor = (title: string, demo: boolean) => sources.find((x) => x.title === title && x.demo === demo)?.gas
   const [open, setOpen] = useState(false)
   const [toDelete, setToDelete] = useState<string | null>(null)
@@ -191,7 +194,7 @@ export function ScenarioPicker({ scenarios, selected, onSelect, onDelete, source
   const list = (
     <>
       <div className="picker-group">Démonstrations</div>
-      <ul>{DEMO_SCENARIOS.map((sc) => item(DEMO + sc.title, sc.title, sc.profile, false, sc.description))}</ul>
+      <ul>{demos.map((sc) => item(DEMO + sc.title, sc.title, sc.profile, false, sc.description))}</ul>
       <div className="picker-group">Mes profils</div>
       {scenarios.length > 0 ? (
         <ul>{scenarios.map((sc) => item(sc.title, sc.title, sc.profile, true))}</ul>

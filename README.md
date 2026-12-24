@@ -22,6 +22,7 @@ npx vitest run   # tests du moteur de calcul
 - Profils mémorisés (avec les réglages de l'ordinateur, appliqués le temps du profil) et seize démonstrations (`src/model/demos.ts`), chargés depuis le bouton ⏏ du boîtier. Chaque démonstration a ses réglages (Loisir P1 à l'air par défaut, ou nitrox, prudence, mode Tech et gaz de déco qu'elle impose), appliqués le temps de la démonstration sans modifier ceux de l'utilisateur.
 
 **Ordinateur**
+- Interface simple (par défaut à la première visite : ordinateur en Loisir, profil, visualisation et charge des compartiments) ou avancée (mode Tech, plongées successives, graphiques détaillés, démonstrations Tech), au choix en haut de la page.
 - Deux modes :
   - **Loisir** : affichage essentiel, prudence P0/P1/P2 (GF 90/90, 85/85, 80/80).
   - **Tech** : plafond, GF de surface, GF99, GF réglables.

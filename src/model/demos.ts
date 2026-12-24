@@ -16,6 +16,9 @@ export interface DemoScenario {
   setup: { mode?: DisplayMode; recPreset?: RecPreset; settings: Partial<Settings> & Pick<Settings, 'fO2'> }
 }
 
+/** Démonstration du mode avancé (elle impose le mode Tech) : absente du menu en mode simple */
+export const isAdvancedDemo = (d: DemoScenario) => d.setup.mode === 'tech'
+
 /** Morceau d'explication : texte simple, ou renvoi vers une autre démonstration (`demo` : son titre) */
 export type DescriptionPart = { text: string; demo?: string }
 

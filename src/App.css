@@ -10,6 +10,11 @@
 @media (orientation: portrait) {
   .app-header h1 .title-sub { display: block; margin: 2px 0 0; }
 }
+/* Petit écran, avec l'interrupteur Simple / Avancé : sous-titre sur une seule ligne, plus petit */
+@media (max-width: 420px) {
+  .app-header h1 { min-width: 0; }
+  .app-header h1 .title-sub { font-size: 0.78rem; white-space: nowrap; }
+}
 .app-header p { margin: 2px 0 0; color: var(--text-secondary); font-size: 0.9rem; }
 
 /* ---------- Mise en page ---------- */
@@ -541,6 +546,10 @@ input[type='text'] {
 
 /* ---------- En-tête : icône « Mode d'emploi » à droite, libellé si la place le permet ---------- */
 .title-row { display: flex; align-items: center; gap: 12px; }
+.title-row .level-switch { margin-left: auto; flex: none; }
+.title-row .level-switch + .guide-link { margin-left: 0; }
+.level-switch button { padding: 5px 10px; }
+.settings-level-note { margin: 0 0 4px; }
 .title-row .guide-link { margin-left: auto; flex: none; width: auto; min-width: 34px; gap: 8px; padding: 0 6px; }
 .guide-label { display: none; font-size: 0.92rem; white-space: nowrap; }
 @media (min-width: 640px) {
@@ -1070,3 +1079,13 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 /* Onglet Remontée : résumé sur une ligne, détails des gaz et des GF en dessous */
 .ascent-summary { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ascent-extra { display: flex; flex-direction: column; gap: 2px; }
+
+/* Bandeau d'installation de l'application, sous l'en-tête (page ouverte dans le navigateur) */
+.install-banner {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 8px 8px 8px 14px; border-radius: 8px;
+  border: 1px solid rgba(51, 140, 237, 0.55); background: rgba(51, 140, 237, 0.1); font-size: 0.88rem;
+}
+.install-text { flex: 1; min-width: 0; }
+.install-btn { flex: none; padding: 5px 14px; }
+.install-close { flex: none; }
+.install-share { vertical-align: -2px; }

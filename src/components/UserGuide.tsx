@@ -55,11 +55,28 @@ export function UserGuide({ open, section, onClose }: Props) {
         <p className="guide-intro">
           Le simulateur peut s'installer comme une application, sur ordinateur ou sur mobile : icône d'installation
           dans la barre d'adresse (Chrome, Edge), « Ajouter à l'écran d'accueil » (Safari sur iPhone et iPad,
-          Chrome sur Android). Il fonctionne ensuite sans connexion ; une nouvelle version publiée est téléchargée
+          Chrome sur Android). Ouverte dans le navigateur, la page le propose aussi dans un bandeau sous le titre
+          (bouton <b>Installer</b>, ou marche à suivre sur iPhone et iPad) ; fermé avec ✕, ce bandeau ne revient
+          plus. Il fonctionne ensuite sans connexion ; une nouvelle version publiée est téléchargée
           en arrière-plan et utilisée à l'ouverture suivante.
         </p>
 
         <h3 className="guide-part">Utiliser le simulateur</h3>
+
+        <details open id="guide-niveau">
+          <summary>Interface simple ou avancée</summary>
+          <p>
+            Le choix <b>Simple / Avancé</b>, en haut de la page à côté du mode d'emploi, règle la quantité d'outils
+            affichés. À la première visite, l'interface est <b>simple</b>, pour débuter : l'ordinateur est en mode
+            Loisir, la page montre le profil, sa visualisation et la charge en azote des compartiments à l'instant
+            choisi (en % M-value surface). L'interface <b>avancée</b> ajoute le mode Tech et ses facteurs de gradient,
+            les plongées successives (section 7), les affichages Pression et Tableau des compartiments, la charge en
+            azote au cours du temps, le graphique « Tension d'azote et M-values » (section 6) et les démonstrations du
+            mode Tech (GF 10/85, GF 50/85, Tech multigaz). Passer en simple ne perd rien : le mode Tech choisi et la
+            série de plongées reviennent en avancé. Les sections marquées « avancé » ne concernent que l'interface
+            avancée.
+          </p>
+        </details>
 
         <details open id="guide-profil">
           <summary>1. Décrire la plongée (profil)</summary>
@@ -289,7 +306,8 @@ export function UserGuide({ open, section, onClose }: Props) {
           <summary>4. Régler l'ordinateur</summary>
           <p>
             L'engrenage ⚙ en haut à droite de l'ordinateur ouvre les réglages. En haut, le <b>mode</b> :{' '}
-            <b>Loisir</b> (informations essentielles) ou <b>Tech</b> (GF et informations avancées). Dessous, quatre
+            <b>Loisir</b> (informations essentielles) ou <b>Tech</b> (GF et informations avancées), choix proposé en
+            interface avancée seulement (en simple, l'ordinateur reste en Loisir). Dessous, cinq
             onglets (la fenêtre rouvre le dernier consulté) :
           </p>
           <ul>
@@ -377,13 +395,13 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li id="guide-compartiments">
               <b>Charge en azote des 16 compartiments à …</b> : l'état des compartiments à l'instant choisi, dont le
-              temps est rappelé dans le titre. Trois affichages : <b>% M-value surface</b> (par défaut), pression en
-              bar, ou tableau. En bleu, les compartiments qui absorbent de l'azote ; en vert, ceux qui en éliminent.
+              temps est rappelé dans le titre. Trois affichages : <b>% M-value surface</b> (par défaut, seul affichage
+              en interface simple), pression en bar, ou tableau. En bleu, les compartiments qui absorbent de l'azote ; en vert, ceux qui en éliminent.
               Un « ! » signale un compartiment au-delà de sa limite en surface ; le numéro du compartiment directeur
               est souligné.
             </li>
             <li id="guide-compartiments-temps">
-              <b>Charge en azote des 16 compartiments au cours du temps</b> : l'évolution de chaque compartiment, du
+              <b>Charge en azote des 16 compartiments au cours du temps</b> (avancé) : l'évolution de chaque compartiment, du
               plus rapide (clair) au plus lent (foncé), avec la ppN₂ inspirée en tirets. Les compartiments rapides
               suivent vite la profondeur, les lents à peine.
             </li>
@@ -402,7 +420,7 @@ export function UserGuide({ open, section, onClose }: Props) {
         </details>
 
         <details id="guide-desaturation">
-          <summary>6. Le graphique « Tension d'azote et M-values »</summary>
+          <summary>6. Le graphique « Tension d'azote et M-values » (avancé)</summary>
           <p>
             Ce graphique montre comment les compartiments se désaturent pendant la <b>remontée finale</b> : du dernier
             moment au fond jusqu'à l'arrivée en surface. La profondeur est en abscisse, la surface à gauche, donc la
@@ -445,7 +463,7 @@ export function UserGuide({ open, section, onClose }: Props) {
         </details>
 
         <details id="guide-serie">
-          <summary>7. Enchaîner des plongées successives</summary>
+          <summary>7. Enchaîner des plongées successives (avancé)</summary>
           <p>
             Le bandeau <b>Série</b>, en bas du pavé « Visualisation de la plongée », enchaîne plusieurs plongées
             dans la journée. La <b>dernière plongée</b> de la série est toujours la plongée

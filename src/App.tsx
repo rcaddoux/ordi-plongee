@@ -30,6 +30,7 @@ import { useMediaQuery } from './components/useMediaQuery'
 import { DemoNote, type NotePos } from './components/DemoNote'
 import { fullscreenSupported, useFullscreen } from './components/useFullscreen'
 import { SeriesBar, SeriesFrieze } from './components/SeriesBar'
+import { InstallBanner } from './components/InstallBanner'
 import { CURRENT_DIVE, type DiveSource, type SeriesState, gasOf, initialSeries } from './components/seriesState'
 import { DEMO_SCENARIOS, demoSetup } from './model/demos'
 import { OWNER_MAX } from './components/SettingsPanel'
@@ -42,7 +43,17 @@ interface Saved extends ComputerSetup {
   sound: boolean
   /** Propriétaire affiché sur l'écran d'accueil de l'ordinateur */
   owner: string
+  /** Interface simple (débutants) ou avancée */
+  level: UiLevel
 }
+
+/**
+ * Niveau de l'interface. Simple : ordinateur en Loisir, sans plongées successives, graphiques avancés ni
+ * démonstrations du mode Tech. Rien n'est perdu : les réglages Tech et la série reviennent en mode avancé.
+ */
+type UiLevel = 'simple' | 'advanced'
+/** Série réduite à la plongée en cours (mode simple) */
+const SOLO_SERIES = initialSeries()
 
 const STORAGE_KEY = 'ordi-plongee:v2'
 const DEFAULT_OWNER = 'R. CADDOUX - CLICHY PLONGÉE'
@@ -52,7 +63,8 @@ const DEFAULT_OWNER = 'R. CADDOUX - CLICHY PLONGÉE'
  * toujours sans profil (zone de dessin vierge) ; les profils mémorisés restent disponibles.
  */
 function load(): Saved {
-  const fallback: Saved = { ...DEFAULT_SETUP, skin: 'color', sound: true, owner: DEFAULT_OWNER }
+  // Première visite : interface simple
+  const fallback: Saved = { ...DEFAULT_SETUP, skin: 'color', sound: true, owner: DEFAULT_OWNER, level: 'simple' }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback
@@ -62,6 +74,8 @@ function load(): Saved {
       skin: v.skin === 'mono' ? 'mono' : 'color',
       sound: v.sound !== false,
       owner: typeof v.owner === 'string' ? v.owner.slice(0, OWNER_MAX) : DEFAULT_OWNER,
+      // Réglages enregistrés avant l'existence des niveaux : l'interface complète, comme jusque-là
+      level: v.level === 'simple' ? 'simple' : 'advanced',
     }
   } catch {
     return fallback
@@ -80,6 +94,8 @@ export default function App() {
   const [skin, setSkin] = useState<Skin>(initial.skin)
   const [sound, setSound] = useState(initial.sound)
   const [owner, setOwner] = useState(initial.owner)
+  const [level, setLevel] = useState<UiLevel>(initial.level)
+  const advanced = level === 'advanced'
   const [t, setT] = useState(() => {
     const m = /t=([\d.]+)/.exec(window.location.hash)
     return m ? Number(m[1]) : 0
@@ -114,7 +130,12 @@ export default function App() {
   // les conserve avec lui). `owner` : valeur du menu du profil auquel ces réglages appartiennent.
   const [profileEnv, setProfileEnv] = useState<{ owner: string; setup: ComputerSetup } | null>(null)
   const envActive = profileEnv !== null && profileEnv.owner === selectedScenario
-  const active: ComputerSetup = envActive ? profileEnv.setup : ownSetup
+  const chosen: ComputerSetup = envActive ? profileEnv.setup : ownSetup
+  // Mode simple : ordinateur en Loisir, sans toucher au mode choisi (il revient en mode avancé)
+  const active: ComputerSetup = useMemo(
+    () => (advanced || chosen.mode === 'loisir' ? chosen : { ...chosen, mode: 'loisir' }),
+    [advanced, chosen],
+  )
   const updateSetup = (patch: Partial<ComputerSetup>) => {
     if (envActive) setProfileEnv({ owner: profileEnv.owner, setup: { ...profileEnv.setup, ...patch } })
     else setOwnSetup((cur) => ({ ...cur, ...patch }))
@@ -145,11 +166,11 @@ export default function App() {
   const canFullscreen = useMemo(() => fullscreenSupported(), [])
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound, owner } satisfies Saved))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound, owner, level } satisfies Saved))
     } catch {
       // stockage indisponible (navigation privée, iframe) : on continue sans sauvegarde
     }
-  }, [ownSetup, skin, sound, owner])
+  }, [ownSetup, skin, sound, owner, level])
 
   // Plongées successives : les plongées précédentes (copies de profils mémorisés ou de démonstrations,
   // avec leur gaz) puis la plongée en cours, celle du pavé « Profil de plongée », toujours la dernière.
@@ -157,12 +178,12 @@ export default function App() {
   const [seriesState, setSeriesState] = useState<SeriesState>(initialSeries)
   const series: SeriesState = useMemo(
     () => ({
-      ...seriesState,
-      dives: seriesState.dives.map((d) =>
+      ...(advanced ? seriesState : SOLO_SERIES),
+      dives: (advanced ? seriesState : SOLO_SERIES).dives.map((d) =>
         d.id === CURRENT_DIVE ? { ...d, title: scenarioTitle(selectedScenario), profile, gas: gasOf(active.settings) } : d,
       ),
     }),
-    [seriesState, selectedScenario, profile, active.settings],
+    [advanced, seriesState, selectedScenario, profile, active.settings],
   )
   const diveSources: DiveSource[] = useMemo(
     () => [
@@ -281,6 +302,7 @@ export default function App() {
       scenarios={scenarios}
       selected={selectedScenario}
       sources={diveSources}
+      advanced={advanced}
       onSelect={(v) => {
         loadScenario(v)
         setDescOpen(false)
@@ -299,6 +321,19 @@ export default function App() {
           <h1>
             Déco·Sim <span className="title-sub">Bühlmann ZH-L16C + GF</span>
           </h1>
+          {/* Niveau de l'interface : simple pour débuter, avancé pour tout l'outil */}
+          <div className="seg level-switch" role="radiogroup" aria-label="Niveau de l'interface">
+            {(
+              [
+                ['simple', 'Simple', 'Interface pour débuter : mode Loisir, graphiques essentiels'],
+                ['advanced', 'Avancé', 'Tout l’outil : mode Tech, plongées successives, graphiques détaillés'],
+              ] as const
+            ).map(([k, label, hint]) => (
+              <button key={k} role="radio" aria-checked={level === k} className={level === k ? 'on' : ''} title={hint} onClick={() => setLevel(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
           <button
             className="guide-link"
             onClick={() => openGuide()}
@@ -316,6 +351,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      <InstallBanner />
 
       <main className="layout">
         <div className="col-computer" ref={computerColRef}>
@@ -465,7 +501,7 @@ export default function App() {
           <ProfileChart
             dive={dive}
             // Plongées successives, en bas du pavé (pastilles réduites sur mobile)
-            footer={<SeriesBar series={series} onChange={changeSeries} tech={tech} activeMembers={unit.members} sources={diveSources} canAdd={profile.length > 0} view={seriesFrieze} compact={mobile} />}
+            footer={advanced && <SeriesBar series={series} onChange={changeSeries} tech={tech} activeMembers={unit.members} sources={diveSources} canAdd={profile.length > 0} view={seriesFrieze} compact={mobile} />}
             t={tc}
             onSeek={setT}
             tech={tech}
@@ -501,10 +537,18 @@ export default function App() {
           </ProfileChart>
           {/* Charge à l'instant et au cours du temps : côte à côte quand la place le permet */}
           <div className="charts-pair">
-            <TissueChart tissues={r.state.tissues} depth={r.state.depth} s={withGas(ds, r.state.fO2)} leading={r.leading} tech={tech} t={tc} />
-            <TissueTimeChart dive={dive} t={tc} s={ds} onSeek={setT} />
+            <TissueChart
+              tissues={r.state.tissues}
+              depth={r.state.depth}
+              s={withGas(ds, r.state.fO2)}
+              leading={r.leading}
+              tech={tech}
+              t={tc}
+              simple={!advanced}
+            />
+            {advanced && <TissueTimeChart dive={dive} t={tc} s={ds} onSeek={setT} />}
           </div>
-          <DesaturationChart dive={dive} t={tc} s={ds} leading={r.leading} onSeek={setT} />
+          {advanced && <DesaturationChart dive={dive} t={tc} s={ds} leading={r.leading} onSeek={setT} />}
         </div>
       </main>
       <UserGuide open={guideOpen} section={guideSection} onClose={() => setGuideOpen(false)} />
@@ -520,6 +564,7 @@ export default function App() {
         onRecPreset={(v) => updateSetup({ recPreset: v })}
         owner={owner}
         onOwner={setOwner}
+        advanced={advanced}
         profileSettings={
           envActive ? { title: scenarioTitle(selectedScenario), demo: isDemo(selectedScenario) } : undefined
         }

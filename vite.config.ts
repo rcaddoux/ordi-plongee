@@ -36,7 +36,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+        // Le comparatif PDF (mode d'emploi) est aussi disponible hors ligne
+        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,pdf}'],
         cleanupOutdatedCaches: true,
       },
     }),

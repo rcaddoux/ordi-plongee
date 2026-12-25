@@ -318,7 +318,8 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li>
               <b>Gaz</b> : pourcentage d'oxygène de 21 % (air, par défaut) à 100 %, et <b>ppO₂ max</b> (1,2 à 1,6 bar,
-              1,6 par défaut), qui fixe la MOD de chaque gaz. En mode Loisir, un seul gaz. En mode Tech, quatre gaz : le
+              1,4 par défaut), qui fixe la MOD du gaz. En mode Tech, une seconde ppO₂ max, 1,6 bar par défaut, vaut pour les
+              gaz de décompression : on la tolère plus haute aux paliers, au repos, qu'au fond. En mode Loisir, un seul gaz. En mode Tech, quatre gaz : le
               gaz 1 (gaz de fond, toujours actif) et trois gaz que l'on active ou désactive ; seuls les gaz actifs comptent
               dans la plongée. Les changements sont automatiques : en remontée, l'ordinateur passe au gaz actif le plus
               riche dès que sa MOD est atteinte ; en redescendant sous sa MOD, il revient à un gaz moins riche. Le plan de
@@ -329,8 +330,8 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li>
               <b>Remontée</b> : <b>vitesse de remontée maximale</b> (3 à 18 m/min, 10 par défaut), <b>dernier
-              palier</b> à 3 ou 6 m et <b>palier de sécurité</b> (3 min à la profondeur du dernier palier, activé par
-              défaut).
+              palier</b> à 3 ou 6 m et <b>palier de sécurité</b> (3 min à la profondeur du dernier palier après une plongée
+              de plus de 10 m, activé par défaut).
             </li>
             <li>
               <b>Milieu</b> : <b>eau</b> (mer ou douce) et <b>altitude</b> (niveau de la mer à 2 000 m).
@@ -526,9 +527,8 @@ export function UserGuide({ open, section, onClose }: Props) {
               permise. Une fois le palier atteint, la durée affichée est décomptée.
             </li>
             <li>
-              <b>PALIER SÉCURITÉ</b> : compte à rebours du palier de sécurité, pendant la remontée calculée par
-              l'ordinateur. Quand vous saisissez vous-même la remontée, l'ordinateur n'affiche que les paliers
-              obligatoires.
+              <b>PALIER SÉCURITÉ</b> : compte à rebours du palier de sécurité, que la remontée soit calculée par
+              l'ordinateur ou saisie par vous (voir « Palier de sécurité » plus bas).
             </li>
             <li>
               Sous les paliers, une grille de trois colonnes, remplie ligne après ligne :
@@ -550,7 +550,7 @@ export function UserGuide({ open, section, onClose }: Props) {
                 <li>
                   Le <b>SNC</b> cumule, en pourcentage, la part consommée de la durée d'exposition admise par les
                   tables NOAA à chaque ppO₂ (par exemple 150 min à 1,4 bar, 45 min à 1,6 bar). Sous 0,5 bar il ne
-                  progresse plus et diminue de moitié toutes les 90 minutes. Il passe en orange à 80 % et clignote à
+                  progresse plus ; il ne diminue qu'en surface, de moitié toutes les 90 minutes. Il passe en orange à 80 % et clignote à
                   100 %. Les <b>OTU</b> (unités de toxicité pulmonaire, formule de Lambertsen) s'ajoutent au-dessus de
                   0,5 bar (1 OTU par minute à 1 bar) et ne diminuent pas pendant la plongée ; la case passe en orange à
                   300, limite courante pour une journée.
@@ -702,9 +702,16 @@ export function UserGuide({ open, section, onClose }: Props) {
         <details>
           <summary>Palier de sécurité</summary>
           <p>
-            S'il est activé, un palier de 3 min est ajouté à toute remontée, même sans palier obligatoire. Il se fait à
+            S'il est activé, un palier de 3 min est ajouté à la remontée de toute plongée qui a dépassé 10 m, même sans palier
+            obligatoire. Il se fait à
             la profondeur du dernier palier : 3 m, ou 6 m si le dernier palier est réglé à 6 m. Lors d'une plongée avec
             paliers, il s'ajoute au dernier palier obligatoire sans le raccourcir.
+          </p>
+          <p>
+            Quand vous saisissez vous-même la remontée, le décompte avance entre 2,4 et 6 m, une fois les paliers
+            obligatoires terminés. Il se suspend en dehors de cette zone et repart de 3 min si vous redescendez sous 10 m.
+            La DTR tient compte du temps déjà fait. Le palier de sécurité est une recommandation : l'écourter ne déclenche
+            ni alarme ni infraction.
           </p>
         </details>
 
@@ -756,7 +763,9 @@ export function UserGuide({ open, section, onClose }: Props) {
           <ul>
             <li>
               <b>Loisir</b> : l'ordinateur se verrouille en mode <b>SOS</b>. Il n'affiche plus que la profondeur et la
-              durée, avec « SOS » à la place des paliers, et ne calcule plus de paliers.
+              durée, avec « SOS » à la place des paliers, et ne calcule plus de paliers. Il reste verrouillé 48 h après la
+              sortie de l'eau : dans une série, les plongées suivantes se font sans calcul, et replonger verrouillé fait
+              repartir les 48 h.
             </li>
             <li>
               <b>Tech</b> : l'ordinateur ne se verrouille pas et continue à afficher la procédure de désaturation
@@ -793,8 +802,9 @@ export function UserGuide({ open, section, onClose }: Props) {
             <li>
               Le mode surface affiche l'<b>intervalle de surface</b> (il clignote trois fois au passage en mode surface
               pendant la lecture) et, en haut à droite, le temps d'<b>interdiction de vol</b> (précédé d'un
-              avion ✈) : 12 h après une plongée sans palier obligatoire, 24 h après une plongée avec paliers ou
-              une infraction (recommandations DAN). Après plusieurs plongées, la plus longue des interdictions en cours
+              avion ✈) : 12 h après une plongée isolée sans palier obligatoire, 18 h si une autre plongée l'a
+              précédée de moins de 24 h, 24 h après une plongée avec paliers ou une infraction (d'après les recommandations
+              DAN). Après plusieurs plongées, la plus longue des interdictions en cours
               s'applique. Une ligne résume la dernière plongée : profondeur maximale
               (<b>MAX</b>), <b>DURÉE</b> et, au nitrox, <b>SNC</b> résiduel (il diminue de moitié toutes les 90 minutes).
             </li>
@@ -811,6 +821,29 @@ export function UserGuide({ open, section, onClose }: Props) {
               tous les compartiments désaturés, ces trois indications disparaissent.
             </li>
           </ul>
+        </details>
+
+        <details id="guide-comparatif">
+          <summary>Comparaison avec les ordinateurs du marché</summary>
+          <p>
+            Les règles ci-dessus ne sont pas universelles : chaque fabricant fait ses propres choix (modèle de calcul,
+            palier de sécurité, vitesse de remontée, interdiction de vol, verrouillage après une infraction). Un
+            comparatif relève ces règles pour huit ordinateurs du marché (Shearwater, Garmin, Suunto, Mares, Scubapro,
+            Cressi, Aqualung, Ratio), d'après leurs manuels, face à celles de Déco·Sim.
+          </p>
+          <p>
+            <a
+              className="guide-download"
+              href={`${import.meta.env.BASE_URL}comparatif-ordinateurs.pdf`}
+              download="Deco-Sim-comparatif-ordinateurs.pdf"
+            >
+              Télécharger le comparatif (PDF, 6 pages)
+            </a>
+          </p>
+          <p>
+            Relevé de décembre 2026, à titre indicatif : les fonctions changent avec les mises à jour, et le manuel de
+            votre ordinateur fait foi.
+          </p>
         </details>
 
         <p className="disclaimer">

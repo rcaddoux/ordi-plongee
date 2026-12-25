@@ -1089,3 +1089,12 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .install-btn { flex: none; padding: 5px 14px; }
 .install-close { flex: none; }
 .install-share { vertical-align: -2px; }
+
+/* Mode d'emploi : lien de téléchargement du comparatif PDF */
+.guide-download {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px;
+  border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-weight: 600;
+}
+.guide-download::before { content: '⤓'; }
+.guide-download:hover { background: rgba(51, 140, 237, 0.12); }
+.guide-download:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Déco·Sim – Comparatif avec des ordinateurs de plongée du marché</title>
+<!--
+  Source du PDF « comparatif-ordinateurs.pdf » (public/), proposé dans le mode d'emploi.
+  Régénérer après modification : npm run comparatif
+  Les valeurs viennent des manuels listés en dernière page ; les mettre à jour avec leur date.
+-->
+<style>
+  @page { size: A4 landscape; margin: 11mm 10mm 13mm; }
+  @page { @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 7pt system-ui, sans-serif; color: #667; } }
+  @page { @bottom-left { content: "Déco·Sim – relevé d'après les manuels des fabricants, décembre 2026"; font: 7pt system-ui, sans-serif; color: #667; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font: 8.2pt/1.32 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1b2027; margin: 0; }
+  h1 { font-size: 17pt; margin: 0 0 2mm; letter-spacing: -0.01em; }
+  h1 small { display: block; font-size: 10pt; font-weight: 500; color: #556; margin-top: 1mm; }
+  h2 { font-size: 11pt; margin: 0 0 2.5mm; color: #0b4f8a; }
+  p { margin: 0 0 2mm; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  .warn { border: 1px solid #e0a43a; background: #fff6e5; border-radius: 2mm; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm; }
+  .intro { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6mm; }
+  .intro ul { margin: 0; padding-left: 4.5mm; }
+  .intro li { margin-bottom: 1mm; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 0.6pt solid #c9cfd8; padding: 1.4mm 1.5mm; vertical-align: top; text-align: left; }
+  thead th { background: #0b4f8a; color: #fff; font-size: 7.8pt; line-height: 1.2; }
+  thead th small { display: block; font-weight: 400; opacity: 0.85; font-size: 6.6pt; }
+  tbody th { background: #eef2f7; font-size: 7.6pt; width: 23mm; }
+  td { font-size: 7.1pt; }
+  col.label { width: 23mm; }
+  .us { background: #e7f3ec; }
+  thead th.us { background: #1f7a4d; }
+  .na { color: #8a929e; font-style: italic; }
+  .k { font-weight: 600; }
+  .notes { columns: 2; column-gap: 8mm; }
+  .notes section { break-inside: avoid; margin-bottom: 3.5mm; }
+  .notes h3 { font-size: 9pt; margin: 0 0 1mm; color: #0b4f8a; }
+  .sources { font-size: 7.4pt; }
+  .sources li { margin-bottom: 1.4mm; }
+  .sources a { color: #0b4f8a; word-break: break-all; }
+  .legend { font-size: 7pt; color: #556; margin-top: 2mm; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================= Page 1 : présentation -->
+<div class="page">
+  <h1>Comparatif des règles de calcul<small>Déco·Sim face à huit ordinateurs de plongée du marché</small></h1>
+  <div class="warn">
+    <b>À lire avant tout.</b> Ce relevé a été établi en décembre 2026 d'après les manuels publics des fabricants
+    (liste et dates en dernière page). Les fonctions évoluent avec les mises à jour logicielles et d'un modèle à
+    l'autre d'une même marque : <b>le manuel de l'ordinateur que vous utilisez fait foi</b>. Les marques sont citées à
+    titre d'information, sans lien avec leurs fabricants. Le document compare des règles, pas la sécurité des
+    appareils : aucun ordinateur n'élimine le risque d'accident de décompression. Déco·Sim est un outil pédagogique,
+    pas un ordinateur de plongée.
+  </div>
+  <div class="intro">
+    <div>
+      <h2>Pourquoi ce comparatif ?</h2>
+      <p>
+        Déco·Sim applique des règles précises : palier de sécurité, vitesse de remontée, interdiction de vol,
+        verrouillage après une infraction… Ces règles ne sont pas universelles. Chaque fabricant fait ses propres
+        choix, parfois très différents, à partir du même problème : estimer l'azote dissous et en déduire une
+        remontée raisonnable.
+      </p>
+      <p>
+        Comparer ces choix aide à comprendre ce qui relève du <b>modèle de calcul</b> (Bühlmann, RGBM, modèles
+        propriétaires) et ce qui relève de <b>règles de prudence</b> ajoutées autour du modèle (délais forfaitaires,
+        blocages, pénalités).
+      </p>
+      <h2>Ordinateurs retenus</h2>
+      <ul>
+        <li><b>Shearwater Peregrine</b> – Bühlmann ZHL-16C avec facteurs de gradient (GF).</li>
+        <li><b>Garmin Descent Mk3</b> – Bühlmann ZHL-16C avec GF.</li>
+        <li><b>Suunto D5</b> – Suunto Fused RGBM 2.</li>
+        <li><b>Mares Puck Pro</b> – RGBM Mares-Wienke.</li>
+        <li><b>Scubapro Galileo 2</b> – ZH-L16 ADT MB PMG (Bühlmann adaptatif, niveaux microbulles).</li>
+        <li><b>Cressi Leonardo 2.0</b> – Cressi RGBM.</li>
+        <li><b>Aqualung i300C</b> – Pelagic Z+.</li>
+        <li><b>Ratio iX3M 2</b> – Bühlmann ZHL-16C avec GF (et VPM-B sur certaines versions).</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Comment lire les tableaux</h2>
+      <ul>
+        <li>La colonne <b>Déco·Sim</b> (en vert) décrit le simulateur ; les autres colonnes résument le manuel de
+          chaque ordinateur.</li>
+        <li>Les valeurs indiquées sont les <b>réglages d'usine</b> quand le manuel les donne ; « réglable » signifie
+          que l'utilisateur peut les changer.</li>
+        <li><span class="na">Non précisé</span> : le manuel consulté ne donne pas l'information. Cela ne veut pas
+          dire que la fonction n'existe pas.</li>
+        <li>Les profondeurs sont en mètres d'eau de mer, les vitesses en mètres par minute.</li>
+      </ul>
+      <h2>Vocabulaire</h2>
+      <ul>
+        <li><b>GF (facteurs de gradient)</b> : marge prise sur les M-values de Bühlmann. « 40/85 » : 40 % au
+          premier palier, 85 % en surface. Plus les valeurs sont basses, plus le calcul est prudent.</li>
+        <li><b>RGBM</b> : modèle à bulles réduites (B. Wienke), décliné différemment par chaque marque.</li>
+        <li><b>SNC</b> : toxicité de l'oxygène pour le système nerveux central (% de la dose admise, tables NOAA).
+          <b>OTU</b> : dose pulmonaire d'oxygène.</li>
+        <li><b>Mode profondimètre</b> : l'ordinateur n'affiche plus que profondeur et temps, sans aucun calcul de
+          décompression.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================= Page 2 : modèle, prudence, vol, infractions -->
+<div class="page">
+  <h2>1. Modèle, prudence, interdiction de vol et infractions</h2>
+  <table>
+    <colgroup><col class="label"><col span="9"></colgroup>
+    <thead>
+      <tr>
+        <th></th>
+        <th class="us">Déco·Sim<small>simulateur</small></th>
+        <th>Shearwater<small>Peregrine</small></th>
+        <th>Garmin<small>Descent Mk3</small></th>
+        <th>Suunto<small>D5</small></th>
+        <th>Mares<small>Puck Pro</small></th>
+        <th>Scubapro<small>Galileo 2</small></th>
+        <th>Cressi<small>Leonardo 2.0</small></th>
+        <th>Aqualung<small>i300C</small></th>
+        <th>Ratio<small>iX3M 2</small></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>Modèle de calcul</th>
+        <td class="us">Bühlmann ZH-L16C (16 compartiments) avec GF</td>
+        <td>Bühlmann ZHL-16C avec GF</td>
+        <td>Bühlmann ZHL-16C avec GF</td>
+        <td>Suunto Fused RGBM 2 (15 groupes de tissus, d'après le FullRGBM de Wienke)</td>
+        <td>RGBM Mares-Wienke (10 tissus)</td>
+        <td>ZH-L16 ADT MB PMG : Bühlmann adaptatif, 16 compartiments, niveaux microbulles</td>
+        <td>Cressi RGBM (modèle de Haldane avec facteurs RGBM, avec B. Wienke)</td>
+        <td>Pelagic Z+</td>
+        <td>Bühlmann ZHL-16C (version Pro) ; ZHL-16B, ZHL-12 et VPM-B sur les versions Deep et Tech+</td>
+      </tr>
+      <tr>
+        <th>Prudence</th>
+        <td class="us">Loisir : P0 90/90, <span class="k">P1 85/85 (défaut)</span>, P2 80/80.<br>Tech : GF bas et haut réglables de 10 à 100 %</td>
+        <td>Low 45/95, <span class="k">Med 40/85 (défaut)</span>, High 35/75 ; GF personnalisés</td>
+        <td>Niveaux de prudence et GF personnalisés (valeurs des niveaux <span class="na">non précisées</span>)</td>
+        <td>Réglage personnel de −2 à +2, <span class="k">0 par défaut</span></td>
+        <td><span class="k">P0 (standard)</span>, P1 et P2 de plus en plus prudents</td>
+        <td>Niveaux microbulles L0 (le moins prudent) à L9</td>
+        <td>Facteur de sécurité SF0, SF1, SF2</td>
+        <td>Facteur de prudence CF activable (calcul comme 915 m plus haut en altitude)</td>
+        <td>Niveaux 0 à 5 : 93/93, 90/90, 80/80, 75/75, 50/85, 45/80 ; GF libres (Tech+)</td>
+      </tr>
+      <tr>
+        <th>Interdiction de vol</th>
+        <td class="us">Forfaitaire, d'après DAN : 12 h (plongée isolée sans palier), 18 h (plongée moins de 24 h après la précédente), 24 h (paliers obligatoires ou infraction)</td>
+        <td><span class="na">Non précisée</span> (le manuel ne décrit pas de temps d'interdiction de vol)</td>
+        <td>Mode Standard : 12 h (isolée sans palier), 18 h (plusieurs plongées sans palier en 48 h), 24 h (paliers), 48 h (infraction ou profondimètre) ; mode « 24 heures » ; 0 h si ≤ 3 min ou ≤ 5 m</td>
+        <td>Calculée : au moins 12 h, égale au temps de désaturation s'il est plus long ; non affichée sous 75 min de désaturation ; 48 h après un verrouillage</td>
+        <td>Forfaitaire : 12 h (sans palier, non successive) ou 24 h (paliers ou plongées successives)</td>
+        <td>Calculée par le modèle de décompression</td>
+        <td>Forfaitaire : 12 h (plongée isolée sans palier), 24 h (paliers, plongées successives ou sur plusieurs jours, profondimètre, erreurs graves)</td>
+        <td>Compte à rebours fixe de 24 h après la plongée</td>
+        <td>Indicateur ; rappelle les recommandations 12 h / 18 h / 24 h ; 24 h après le mode profondimètre</td>
+      </tr>
+      <tr>
+        <th>Infraction : ce qui la déclenche</th>
+        <td class="us">Plus de 3 min cumulées au-dessus du plafond, ou remontée continue à plus de 20 m/min sur 15 m dans les 20 derniers mètres</td>
+        <td>Palier manqué : message « MISSED STOP »</td>
+        <td>Plafond de décompression dépassé pendant plus de 3 min</td>
+        <td>Paliers de décompression omis pendant plus de 3 min</td>
+        <td>Remontée « incontrôlée » (plus de 12 m/min sur les deux tiers de la remontée) ou palier dépassé de plus de 1 m pendant plus de 3 min</td>
+        <td>Plus de 3 min en surface (au-dessus de 0,8 m) avec un palier obligatoire non fait</td>
+        <td>Palier « forcé » (remontée au-dessus du palier) pendant plus de 2 min</td>
+        <td>Plus de 5 min au-dessus d'un palier, ou palier exigé plus profond que 21 m</td>
+        <td>Violations des paliers obligatoires</td>
+      </tr>
+      <tr>
+        <th>Infraction : conséquence</th>
+        <td class="us">Loisir : SOS, ordinateur verrouillé 48 h (les plongées suivantes de la série comprises, durée relancée par une nouvelle plongée).<br>Tech : avertissement, sans verrouillage</td>
+        <td><span class="k">Aucun verrouillage</span></td>
+        <td>Plongées avec calcul bloquées 24 h (verrouillage désactivable)</td>
+        <td>Algorithme verrouillé 48 h ; plonger verrouillé relance les 48 h</td>
+        <td>Profondimètre seul pendant 24 h (alarme de remontée rapide désactivable par un moniteur)</td>
+        <td>Mode SOS : inutilisable comme ordinateur 24 h, puis profondimètre si l'on replonge pendant ce délai</td>
+        <td>Programme « ERROR » : inutilisable 48 h (carnet de plongée seul)</td>
+        <td>Pénalité de 1,5 min de palier par minute au-dessus, puis mode profondimètre pendant 24 h</td>
+        <td>Option « DECO CTRL » : pas de nouvelle plongée pendant 12 h ; sinon aucun blocage</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ======================================================= Page 3 : remontée -->
+<div class="page">
+  <h2>2. Remontée : palier de sécurité, vitesse et dernier palier</h2>
+  <table>
+    <colgroup><col class="label"><col span="9"></colgroup>
+    <thead>
+      <tr>
+        <th></th>
+        <th class="us">Déco·Sim<small>simulateur</small></th>
+        <th>Shearwater<small>Peregrine</small></th>
+        <th>Garmin<small>Descent Mk3</small></th>
+        <th>Suunto<small>D5</small></th>
+        <th>Mares<small>Puck Pro</small></th>
+        <th>Scubapro<small>Galileo 2</small></th>
+        <th>Cressi<small>Leonardo 2.0</small></th>
+        <th>Aqualung<small>i300C</small></th>
+        <th>Ratio<small>iX3M 2</small></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>Palier de sécurité : quand</th>
+        <td class="us">Si la plongée dépasse 10 m ; de nouveau dû en entier si l'on redescend sous 10 m</td>
+        <td>Dès que la profondeur dépasse 11 m ; remis à zéro sous 11 m</td>
+        <td>Après une plongée d'au moins 11 m ; remis à zéro sous 11 m</td>
+        <td>Recommandé pour toute plongée au-delà de 10 m ; obligatoire après une remontée trop rapide</td>
+        <td>Dès que la plongée dépasse 10 m</td>
+        <td>Minuteur si 10 m ont été atteints</td>
+        <td>Après toute plongée de plus de 10 m</td>
+        <td>Plongée sans palier ayant dépassé 9 m</td>
+        <td>Conseillé au-delà de 9 m ; remis à zéro sous 9 m ; omis si des paliers obligatoires sont dus</td>
+      </tr>
+      <tr>
+        <th>Palier de sécurité : durée et zone</th>
+        <td class="us">3 min à la profondeur du dernier palier (3 m par défaut), décomptées entre 2,4 et 6 m une fois les paliers obligatoires faits ; repris là où il s'est arrêté</td>
+        <td>3, 4 ou 5 min, « Adapt » (5 min si plus de 30 m ou NDL sous 5 min) ou compteur ; décompte sous 6 m, entre 2,4 et 8,3 m</td>
+        <td>Durée réglable (3 min recommandées) ; à 5 m, à 2 m près</td>
+        <td>3, 4 ou 5 min ; décomptées entre 2,4 et 6 m ; allongé d'au moins 30 s par remontée trop rapide</td>
+        <td>3 min entre 6 et 3 m</td>
+        <td>Durée réglable ; démarre à 5 m, s'efface sous 6,5 m</td>
+        <td>3 min entre 5 et 3 m</td>
+        <td>3 ou 5 min à 3, 4, 5 ou 6 m</td>
+        <td>0 à 9 min, de 3 à 9 m</td>
+      </tr>
+      <tr>
+        <th>Palier de sécurité manqué</th>
+        <td class="us">Aucune pénalité</td>
+        <td>Aucune pénalité (facultatif)</td>
+        <td>Aucune pénalité indiquée</td>
+        <td>Facultatif sans pénalité, sauf s'il est devenu obligatoire : plongées suivantes pénalisées</td>
+        <td>Non obligatoire, vivement recommandé</td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Non obligatoire, vivement recommandé</td>
+        <td>Aucune pénalité</td>
+        <td>Aucune pénalité</td>
+      </tr>
+      <tr>
+        <th>Paliers profonds</th>
+        <td class="us">Non</td>
+        <td>Non</td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Au-delà de 20 m, à mi-profondeur</td>
+        <td>Oui</td>
+        <td>PDIS (palier intermédiaire selon le profil), en option</td>
+        <td>Palier profond de 1 à 2 min (option)</td>
+        <td>Option au-delà de 24 m, à mi-profondeur</td>
+        <td>Option : méthode standard (mi-profondeur, 2,5 min) ou Pyle</td>
+      </tr>
+      <tr>
+        <th>Vitesse de remontée</th>
+        <td class="us">10 m/min par défaut (réglable de 3 à 18) ; alarme au-delà de la vitesse réglée</td>
+        <td>Calculs à 10 m/min ; jaune au-delà de 9, rouge clignotant au-delà de 18 m/min</td>
+        <td>Alarme au-delà de 9,1 m/min pendant plus de 5 s</td>
+        <td>10 m/min au plus ; alarme si dépassée pendant 5 s</td>
+        <td>Alarme à 10 m/min ; infraction au-delà de 12 m/min maintenus</td>
+        <td>Vitesse idéale variable selon la profondeur, de 3 m/min (près de la surface) à 10 m/min ; alarme au-delà de 140 % de cette vitesse</td>
+        <td>Alarme « SLOW » au-delà de 12 m/min ; remontées rapides répétées : plongée suivante plus prudente</td>
+        <td>Alarme au-delà de 9 m/min pendant 8 s</td>
+        <td>Jaune au-delà de 9 m/min, rouge au-delà de 10 m/min</td>
+      </tr>
+      <tr>
+        <th>Dernier palier</th>
+        <td class="us">3 ou 6 m (3 m par défaut)</td>
+        <td>3 ou 6 m (mode trois gaz)</td>
+        <td>Réglable (valeurs <span class="na">non précisées</span>)</td>
+        <td>3 ou 6 m (3 m par défaut)</td>
+        <td><span class="na">Non précisé</span></td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Paliers de 24 à 3 m</td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Réglable de 1 à 10 m (3 m par défaut)</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ======================================================= Page 4 : gaz, oxygène, milieu -->
+<div class="page">
+  <h2>3. Gaz, oxygène, altitude et eau</h2>
+  <table>
+    <colgroup><col class="label"><col span="9"></colgroup>
+    <thead>
+      <tr>
+        <th></th>
+        <th class="us">Déco·Sim<small>simulateur</small></th>
+        <th>Shearwater<small>Peregrine</small></th>
+        <th>Garmin<small>Descent Mk3</small></th>
+        <th>Suunto<small>D5</small></th>
+        <th>Mares<small>Puck Pro</small></th>
+        <th>Scubapro<small>Galileo 2</small></th>
+        <th>Cressi<small>Leonardo 2.0</small></th>
+        <th>Aqualung<small>i300C</small></th>
+        <th>Ratio<small>iX3M 2</small></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>ppO₂ max</th>
+        <td class="us">Gaz de fond 1,4 bar ; gaz de déco 1,6 bar (mode Tech) ; réglables de 1,2 à 1,6</td>
+        <td>Fond 1,4 ; déco 1,61</td>
+        <td>Seuils MOD/déco, alerte et critique réglables (valeurs par défaut <span class="na">non précisées</span>)</td>
+        <td>1,6 bar par défaut ; 1,4 conseillé au nitrox</td>
+        <td>1,4 bar par défaut (1,2 à 1,6)</td>
+        <td>Réglable ; fixée à 1,6 pour les mélanges à 80 % d'O₂ et plus</td>
+        <td>1,4 bar par défaut, même à l'air (1,2 à 1,6)</td>
+        <td>Alarme réglable pour chaque gaz ; 1,60 pendant les paliers</td>
+        <td>Réglable de 1,2 à 1,6 (version Pro)</td>
+      </tr>
+      <tr>
+        <th>Nombre de gaz et changements</th>
+        <td class="us">Loisir : 1 gaz. Tech : 4 gaz ; changement automatique à la MOD</td>
+        <td>1 gaz (Air, Nitrox) ou 3 gaz ; changement manuel, suggéré par l'ordinateur</td>
+        <td>Jusqu'à 12 gaz ; changement manuel proposé par l'ordinateur</td>
+        <td>Plusieurs gaz ; changement manuel après notification</td>
+        <td>2 gaz (air et nitrox)</td>
+        <td>Multigaz PMG (jusqu'à 8 bouteilles)</td>
+        <td>1 gaz, nitrox de 21 à 50 %</td>
+        <td>Jusqu'à 3 gaz</td>
+        <td>3 gaz (Pro) ; jusqu'à 10 (Tech+)</td>
+      </tr>
+      <tr>
+        <th>SNC et OTU</th>
+        <td class="us">SNC (NOAA) et OTU ; alerte à 80 %, alarme à 100 %, 300 OTU</td>
+        <td>SNC (NOAA) : jaune au-delà de 90 %, rouge au-delà de 150 %</td>
+        <td>OTU avec alertes ; SNC suivi (seuils <span class="na">non précisés</span>)</td>
+        <td>SNC (NOAA 1991) et OTU : avis à 80 % et 250 OTU, alarme à 100 % et 300 OTU</td>
+        <td>SNC : avertissement à 75 %, alarme à 100 %</td>
+        <td>SNC : avertissement à 75 %, alarme à 100 % ; OTU ; « no dive » si SNC au-delà de 40 %</td>
+        <td>Indicateur de SNC</td>
+        <td>Saturation O₂ (limite de 300 OTU par plongée ou par 24 h)</td>
+        <td>SNC et OTU</td>
+      </tr>
+      <tr>
+        <th>SNC après la plongée</th>
+        <td class="us">Ne diminue pas en plongée ; demi-vie de 90 min en surface</td>
+        <td>Ne diminue jamais en plongée ; demi-vie de 90 min en surface</td>
+        <td><span class="na">Non précisé</span></td>
+        <td><span class="na">Non précisé</span></td>
+        <td><span class="na">Non précisé</span></td>
+        <td><span class="na">Non précisé</span></td>
+        <td><span class="na">Non précisé</span></td>
+        <td><span class="na">Non précisé</span></td>
+        <td><span class="na">Non précisé</span></td>
+      </tr>
+      <tr>
+        <th>Altitude</th>
+        <td class="us">Réglage manuel : niveau de la mer, 550, 1 000 ou 2 000 m</td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Automatique (capteur barométrique)</td>
+        <td>Réglage manuel : 0–300 m (défaut), 300–1 500 m, 1 500–3 000 m</td>
+        <td>Mode altitude à régler ; jusqu'à 3 700 m environ</td>
+        <td>Automatique, classes d'altitude et alerte d'altitude après la plongée</td>
+        <td>Niveau d'altitude à régler manuellement</td>
+        <td>Automatique à partir de 916 m</td>
+        <td>Automatique</td>
+      </tr>
+      <tr>
+        <th>Type d'eau</th>
+        <td class="us">Mer ou douce</td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Réglable</td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Salée ou douce</td>
+        <td>Densité de l'eau réglable</td>
+        <td><span class="na">Non précisé</span></td>
+        <td>Douce ou salée</td>
+        <td>Salée ou douce</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ======================================================= Page 5 : notes -->
+<div class="page">
+  <h2>4. Ce qu'il faut retenir</h2>
+  <div class="notes">
+    <section>
+      <h3>Trois familles de modèles</h3>
+      <p>
+        Shearwater, Garmin, Ratio et Déco·Sim utilisent le même modèle, <b>Bühlmann ZH-L16C</b>, rendu plus prudent
+        par des facteurs de gradient : à réglage égal, leurs résultats sont proches. Suunto, Mares et Cressi utilisent
+        chacun leur version du <b>RGBM</b> ; Scubapro et Aqualung des modèles propriétaires. Pour une même plongée, la
+        durée sans palier et les paliers peuvent donc varier d'un ordinateur à l'autre : ce n'est pas une erreur,
+        c'est la conséquence de choix de modélisation différents.
+      </p>
+    </section>
+    <section>
+      <h3>La prudence ne se compare pas d'une marque à l'autre</h3>
+      <p>
+        Les niveaux de prudence portent des noms semblables (P0–P2 chez Mares et Déco·Sim, SF0–SF2 chez Cressi,
+        −2 à +2 chez Suunto) mais ne s'appliquent pas au même modèle. Seuls les GF de Bühlmann se comparent
+        directement : P1 de Déco·Sim (85/85) est un peu plus permissif à la sortie que le niveau 2 de Ratio (80/80) ;
+        le réglage par défaut de Shearwater (40/85) déclenche les paliers plus profond.
+      </p>
+    </section>
+    <section>
+      <h3>Le palier de sécurité</h3>
+      <p>
+        Tous le proposent, presque toujours sans obligation. Les fabricants ne le déclenchent pas à la même profondeur
+        (9, 10 ou 11 m) et ne le décomptent pas dans la même zone. Déco·Sim reprend les choix les plus courants : au-delà
+        de 10 m, 3 min, décomptées entre 2,4 et 6 m comme chez Suunto. Suunto le rend obligatoire et l'allonge après une
+        remontée trop rapide.
+      </p>
+    </section>
+    <section>
+      <h3>La vitesse de remontée</h3>
+      <p>
+        La plupart des ordinateurs alertent entre 9 et 12 m/min. Scubapro fait varier la vitesse idéale avec la
+        profondeur (plus lente près de la surface), là où la variation relative de pression est la plus forte.
+      </p>
+    </section>
+    <section>
+      <h3>L'interdiction de vol : forfait ou calcul</h3>
+      <p>
+        Mares, Cressi, Garmin et Déco·Sim appliquent des <b>délais forfaitaires</b> inspirés des recommandations DAN
+        (12 h, 18 h, 24 h). Aqualung compte toujours 24 h. Suunto et Scubapro <b>calculent</b> le délai avec leur modèle.
+        Le manuel du Shearwater ne décrit pas de temps d'interdiction de vol. Dans tous les cas, ces délais réduisent le
+        risque sans l'annuler.
+      </p>
+    </section>
+    <section>
+      <h3>Les infractions : bloquer ou informer</h3>
+      <p>
+        Deux philosophies s'opposent. Mares, Garmin, Scubapro et Aqualung bloquent le calcul 24 h ; Suunto, Cressi et
+        Déco·Sim en mode Loisir 48 h, pour dissuader de replonger. Shearwater ne bloque jamais (« MISSED STOP ») et Ratio
+        seulement en option : l'ordinateur continue de guider le plongeur, qui assume la décision. Le mode Tech de
+        Déco·Sim suit cette seconde approche.
+      </p>
+    </section>
+    <section>
+      <h3>ppO₂ et oxygène</h3>
+      <p>
+        1,4 bar est la valeur par défaut la plus répandue pour le gaz de fond, 1,6 bar pour les gaz de décompression.
+        Suunto règle 1,6 bar par défaut et conseille 1,4 au nitrox. Le SNC suit les tables de la NOAA chez la plupart
+        des fabricants ; Shearwater et Déco·Sim le font baisser de moitié toutes les 90 min en surface, jamais en
+        plongée.
+      </p>
+    </section>
+    <section>
+      <h3>En formation</h3>
+      <p>
+        Ce qui compte n'est pas de choisir « le meilleur » ordinateur, mais de <b>connaître les règles du sien</b> : quand
+        il demande un palier de sécurité, à quelle vitesse il alerte, ce qu'il fait après une infraction, et comment il
+        calcule l'interdiction de vol. Déco·Sim permet d'observer l'effet de ces règles sur un profil.
+      </p>
+    </section>
+  </div>
+  <p class="legend">Les comparaisons de GF supposent un même profil et des réglages par défaut ; elles ne disent rien de
+    la sécurité réelle d'un réglage pour un plongeur donné.</p>
+</div>
+
+<!-- ======================================================= Page 6 : sources -->
+<div class="page">
+  <h2>5. Sources consultées (décembre 2026)</h2>
+  <ol class="sources">
+    <li><b>Shearwater Peregrine</b> – <i>Operating Instructions</i>, doc. 16001-SI-RevB (6 juillet 2020), micrologiciel V77.
+      <a href="https://www.scubaforce.eu/Portals/0/PDF/sheawater/Shearwater%20Peregrine%20Manual%20-%20English.pdf">scubaforce.eu – Shearwater Peregrine Manual (EN)</a></li>
+    <li><b>Garmin Descent Mk3</b> – <i>Owner's Manual</i>, aide en ligne v8 (septembre 2026) : Dive Setup, Dive Alerts, No-Fly Time,
+      Performing a Safety Stop, Dive Mode Advanced Settings, Setting PO2 Thresholds, Specifications.
+      <a href="https://www8.garmin.com/manuals/webhelp/GUID-9183E86B-2399-4CFC-AB50-EAFC6D6ED326/EN-US/">www8.garmin.com/manuals/webhelp/… (Descent Mk3)</a></li>
+    <li><b>Suunto D5</b> – <i>User Guide</i> (2 mars 2023) et FAQ « What is no-fly time and how is it calculated by the Suunto Fused RGBM 2 algorithm? ».
+      <a href="https://ns.suunto.com/Manuals/D5/Userguides/Suunto_D5_UserGuide_EN.pdf">ns.suunto.com – Suunto_D5_UserGuide_EN.pdf</a></li>
+    <li><b>Mares Puck Pro</b> – <i>Instruction Manual</i>, code 44200975 (02/2012).
+      <a href="https://scubadoctor.com.au/diveshop/downloads/computer-manuals/Mares_Puck_Pro.pdf">scubadoctor.com.au – Mares_Puck_Pro.pdf</a>
+      – manuel ancien : le Puck Pro+ et les modèles récents peuvent différer.</li>
+    <li><b>Scubapro Galileo 2 (G2)</b> – <i>User Manual</i> (EN).
+      <a href="https://scubapro.johnsonoutdoors.com/sites/default/files/2022-10/SP_G2_Manual_EN.pdf">scubapro.johnsonoutdoors.com – SP_G2_Manual_EN.pdf</a></li>
+    <li><b>Cressi Leonardo 2.0</b> – <i>Direction for Use</i>, Rev. 01/2023.
+      <a href="https://f003.backblazeb2.com/file/cressi/manuals/Computers+-+Leonardo+2.0/Computers+-+Leonardo+2.0+-+User+Manual+-+EN.pdf">backblazeb2.com/file/cressi – Leonardo 2.0 User Manual (EN)</a></li>
+    <li><b>Aqualung i300C</b> – <i>Dive Computer Owner's Manual</i>, doc. 12-7874-r01 (2 octobre 2017).
+      <a href="https://plytix-files.com/api/v1.1/file/public_files/pim/assets/0b/ab/e6/61/61e6ab0b426259d4c914e07f/texts/0b/8e/36/64/64368e0b02b279dd763d3b8e/I300C%20OWNERS%20MANUAL%20UK.pdf">plytix-files.com – I300C OWNERS MANUAL UK.pdf</a></li>
+    <li><b>Ratio iX3M 2</b> – <i>User Manual</i> ver. 6.03 (OS 5.1.5.6/016 et suivants).
+      <a href="http://www.ratio-computers.com/support/support4/manual/EN_iX3M2_User_Manual.pdf">ratio-computers.com – EN_iX3M2_User_Manual.pdf</a></li>
+    <li><b>Déco·Sim</b> – valeurs du simulateur (moteur de calcul, version de décembre 2026) ; le détail est dans le mode d'emploi de l'application.</li>
+  </ol>
+  <p class="legend">Les valeurs ont été relevées dans les manuels ci-dessus, pour la langue anglaise, puis traduites. En cas de
+    divergence entre ce document et le manuel d'un fabricant, le manuel fait foi.</p>
+</div>
+
+</body>
+</html>

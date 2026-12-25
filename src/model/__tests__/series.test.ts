@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { DEFAULT_SETTINGS, initialTissues, withGas } from '../buhlmann'
-import { NO_FLY_NO_DECO, buildDive, readout } from '../dive'
+import { NO_FLY_DECO, NO_FLY_NO_DECO, NO_FLY_REPETITIVE, buildDive, readout } from '../dive'
 import { effectiveSettings } from '../modes'
 import { CONSECUTIVE_LIMIT, buildSeries, consecutiveGroups, previousDiveSettings, stateAfter } from '../series'
 import { DEMO_SCENARIOS, demoSetup } from '../demos'
@@ -90,6 +90,35 @@ describe('plongées successives', () => {
     expect([prev.gfLow, prev.gfHigh, prev.fO2]).toEqual([0.85, 0.85, 0.21])
     const [first] = buildSeries([{ profile: tech.profile, settings: prev }, in20], [120], true)
     expect(new Set(first.dive.segments.map((sg) => sg.fO2))).toEqual(new Set([0.21, 0.5, 1]))
+  })
+
+  test('interdiction de vol : 18 h après des plongées répétées sans palier, 12 h après une plongée isolée', () => {
+    const hours = (intervals: number[]) =>
+      buildSeries(Array(intervals.length + 1).fill(in20), intervals, true).map((u) => u.dive.noFlyHours)
+    expect(hours([120, 24 * 60])).toEqual([NO_FLY_NO_DECO, NO_FLY_REPETITIVE, NO_FLY_REPETITIVE])
+    expect(hours([48 * 60])).toEqual([NO_FLY_NO_DECO, NO_FLY_NO_DECO])
+    const [, deco] = buildSeries([in20, { profile: dive(25, 40), settings: s }], [120], true)
+    expect(deco.dive.noFlyHours).toBe(NO_FLY_DECO)
+  })
+
+  test("profil vide : pas d'interdiction de vol, sauf celle héritée de la plongée précédente", () => {
+    const empty = { profile: [], settings: s }
+    expect(readout(buildSeries([empty], [], true)[0].dive, 0, s).noFlyRemaining).toBe(0)
+    const r = readout(buildSeries([in20, empty], [120], true)[1].dive, 0, s)
+    expect(r.noFlyRemaining / 60).toBeCloseTo(10, 1)
+  })
+
+  test('verrouillage SOS : conservé 48 h en Loisir, repart si on replonge ; jamais en Tech', () => {
+    const fast = { profile: [...dive(20, 40), { depth: 0, duration: 1.5 }], settings: s }
+    const [first, second, third] = buildSeries([fast, in20, in20], [60, 24 * 60], true)
+    expect(first.dive.sosReason).toBe('fast-ascent')
+    expect(second.dive.start!.lock).toBe(47 * 60)
+    expect(readout(second.dive, 0, s)).toMatchObject({ sos: true, sosReason: 'locked' })
+    // La deuxième plongée, faite verrouillée, fait repartir les 48 h
+    expect(third.dive.start!.lock).toBe(24 * 60)
+    expect(third.dive.sosReason).toBe('locked')
+    expect(buildSeries([fast, in20], [49 * 60], true)[1].dive.sosTime).toBeNull()
+    expect(buildSeries([fast, in20], [60], false)[1].dive.sosTime).toBeNull()
   })
 
   test('chaque plongée garde son gaz', () => {

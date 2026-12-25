@@ -6,7 +6,7 @@
 /** En deçà de cette ppO₂ (bar), l'oxygène ne charge ni le SNC ni les OTU */
 export const PPO2_THRESHOLD = 0.5
 
-/** Demi-vie d'élimination du SNC (min) quand la ppO₂ est sous le seuil (surface, faible profondeur) */
+/** Demi-vie d'élimination du SNC (min) en surface ; en plongée, le SNC ne diminue jamais */
 export const CNS_HALF_LIFE = 90
 
 /** Seuils d'affichage : avertissement et alarme du SNC (fraction), avertissement des OTU (dose journalière) */
@@ -42,11 +42,13 @@ export interface OxygenLoad {
 
 /**
  * Évolution du SNC et des OTU pendant `t` minutes à la ppO₂ moyenne `ppO2` :
- * charge au-dessus du seuil, élimination du SNC (demi-vie de 90 min) en dessous.
+ * charge au-dessus du seuil ; en dessous, élimination du SNC (demi-vie de 90 min) en surface
+ * seulement. En plongée, par prudence, le SNC reste acquis.
  */
-export function updateOxygen(load: OxygenLoad, ppO2: number, t: number): OxygenLoad {
+export function updateOxygen(load: OxygenLoad, ppO2: number, t: number, atSurface: boolean): OxygenLoad {
   if (t <= 0) return load
   if (ppO2 <= PPO2_THRESHOLD) {
+    if (!atSurface) return load
     return { cns: load.cns * Math.pow(0.5, t / CNS_HALF_LIFE), otu: load.otu }
   }
   return { cns: load.cns + cnsRatePerMin(ppO2) * t, otu: load.otu + otuRatePerMin(ppO2) * t }

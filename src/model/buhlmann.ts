@@ -21,8 +21,10 @@ export interface Settings {
    * en remontée, passage au gaz actif le plus riche dès que sa MOD est atteinte.
    */
   decoGases: DecoGas[]
-  /** Pression partielle d'O2 maximale admise (bar), détermine la MOD de chaque gaz */
+  /** Pression partielle d'O2 maximale admise au gaz 1, gaz de fond (bar) : détermine sa MOD */
   maxPpO2: number
+  /** Pression partielle d'O2 maximale admise aux gaz 2 à 4, gaz de décompression (bar) */
+  maxPpO2Deco: number
   /** Pression atmosphérique en surface (bar) */
   surfacePressure: number
   water: WaterType
@@ -46,7 +48,8 @@ export const DEFAULT_SETTINGS: Settings = {
     { fO2: 0.8, active: false },
     { fO2: 1, active: false },
   ],
-  maxPpO2: 1.6,
+  maxPpO2: 1.4,
+  maxPpO2Deco: 1.6,
   surfacePressure: 1.013,
   water: 'salt',
   ascentRate: 10,
@@ -85,10 +88,14 @@ export function depthFromPressure(p: number, s: Settings): number {
  * usuelle des plongeurs et de nombreux ordinateurs : 10 m d'eau = 1 bar, 1 bar en surface.
  * Ainsi l'oxygène pur à 1,6 bar a une MOD de 6 m (le calcul exact en mer donnerait 5,9 m) ;
  * la ppO₂ réelle à la MOD peut dépasser d'environ 1 % la ppO₂ max.
+ *
+ * La ppO₂ max dépend de l'usage : `maxPpO2` pour le gaz 1 (fond), `maxPpO2Deco` pour les autres.
+ * `s` : réglages de la plongée, dont `fO2` est le gaz 1 (et non ceux de `withGas`).
  */
 export function gasMod(fO2: number, s: Settings): number {
+  const maxPpO2 = fO2 === s.fO2 ? s.maxPpO2 : s.maxPpO2Deco
   // Arrondi au millionième : évite 39,999… m (affiché 39 m) pour 1,4 bar et 28 %
-  return Math.max(0, Math.round((s.maxPpO2 / fO2 - 1) * 10 * 1e6) / 1e6)
+  return Math.max(0, Math.round((maxPpO2 / fO2 - 1) * 10 * 1e6) / 1e6)
 }
 
 /** Profondeur au-delà de la MOD du gaz respiré : alarme de ppO₂. */
@@ -358,6 +365,20 @@ export function currentGF(i: number, p: number, pAmb: number): number {
 // Protocole de remontée / désaturation
 // ---------------------------------------------------------------------------
 
+/** Le palier de sécurité n'est demandé que si la plongée a dépassé cette profondeur (m). */
+export const SAFETY_STOP_MIN_DEPTH = 10
+/** Zone (m) où le palier de sécurité est décompté ; en dehors, le décompte est suspendu. */
+export const SAFETY_STOP_ZONE = { min: 2.4, max: 6 }
+
+export function inSafetyZone(depth: number): boolean {
+  return depth >= SAFETY_STOP_ZONE.min - 1e-6 && depth <= SAFETY_STOP_ZONE.max + 1e-6
+}
+
+/** Durée du palier de sécurité à faire (min) en partant de `depth`, sans autre information sur la plongée. */
+function safetyDueAt(depth: number, s: Settings): number {
+  return s.safetyStop && depth > SAFETY_STOP_MIN_DEPTH + 1e-6 ? s.safetyStopTime : 0
+}
+
 /** Vitesse (m/min) pour redescendre au palier quand le plafond a été dépassé. */
 const RETURN_TO_STOP_RATE = 10
 
@@ -398,8 +419,16 @@ export interface AscentPlan {
  * Calcule le protocole de remontée à partir de l'état tissulaire actuel.
  * Paliers par minutes entières, tous les `stopIncrement` mètres. `gasIn` : gaz respiré au départ
  * (le gaz 1 par défaut) ; les changements de gaz se font automatiquement (voir `gasPieces`).
+ * `safetyDue` : durée restante du palier de sécurité (min), 0 s'il est fait ou n'est pas demandé.
  */
-export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorIn = 0, gasIn = s.fO2): AscentPlan {
+export function planAscent(
+  tissues: Tissues,
+  depth: number,
+  s: Settings,
+  anchorIn = 0,
+  gasIn = s.fO2,
+  safetyDue = safetyDueAt(depth, s),
+): AscentPlan {
   let t = tissues.slice()
   let d = depth
   let gas = gasIn
@@ -437,9 +466,10 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
   })
 
   if (!needsDeco(t, s)) {
-    if (s.safetyStop && depth > safetyDepth) {
-      move(safetyDepth)
-      stay('safety', s.safetyStopTime)
+    // Déjà moins profond que le palier de sécurité, mais encore dans sa zone : il se termine sur place
+    if (safetyDue > 0 && (depth > safetyDepth || inSafetyZone(depth))) {
+      move(Math.min(depth, safetyDepth))
+      stay('safety', safetyDue)
     }
     move(0)
     return finish(0, 0)
@@ -451,7 +481,7 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
   //    l'ordinateur affichait un NDL nul sans aucun palier obligatoire (juste après le passage du NDL).
   const firstStopFloor = (tt: Tissues) => Math.max(s.lastStopDepth, roundToStop(ceilingFixedGF(tt, s.gfLow, s), s))
   let target = firstStopFloor(t)
-  let safetyDone = !s.safetyStop
+  let safetyDone = safetyDue <= 0
   if (target > d) move(target) // plafond violé : redescendre au palier
   while (target < d) {
     // Palier de sécurité plus profond que le premier palier obligatoire, ou à la profondeur actuelle
@@ -459,7 +489,7 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
     if (!safetyDone && target < safetyDepth && safetyDepth <= d + 1e-9) {
       // Le palier de sécurité est plus profond que le premier palier obligatoire : on le fait en passant
       move(safetyDepth)
-      stay('safety', s.safetyStopTime)
+      stay('safety', safetyDue)
       safetyDone = true
     } else {
       move(target)
@@ -493,7 +523,7 @@ export function planAscent(tissues: Tissues, depth: number, s: Settings, anchorI
     if (waited > 0) stops.push({ depth: d, time: waited, gf: gfNext, fO2: gas })
     if (safetyHere) {
       move(safetyDepth)
-      stay('safety', s.safetyStopTime)
+      stay('safety', safetyDue)
       safetyDone = true
     }
     move(next)

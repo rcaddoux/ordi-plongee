@@ -31,6 +31,8 @@ describe('relecture des réglages enregistrés', () => {
     expect(r.mode).toBe('loisir')
     expect(r.recPreset).toBe('P1')
     expect(r.settings.fO2).toBe(0.32)
+    // Ancienne ppO₂ max unique : reprise aussi pour les gaz de décompression
+    expect(parseSetup({ settings: { maxPpO2: 1.5 } }).settings).toMatchObject({ maxPpO2: 1.5, maxPpO2Deco: 1.5 })
     // Ancien format (avant le multigaz) : gaz 2 à 4 par défaut
     expect(r.settings.decoGases).toEqual(DEFAULT_SETTINGS.decoGases)
     expect(r.settings.gfHigh).toBe(DEFAULT_SETTINGS.gfHigh)

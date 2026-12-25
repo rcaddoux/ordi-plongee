@@ -209,7 +209,8 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Cette plongée impose des paliers. Le plongeur remonte trop vite jusqu'à 2 m, au-dessus de son palier : l'ordinateur déclenche l'alarme de palier. Il redescend aussitôt à 9 m et termine ses paliers : l'ordinateur ne compte pas d'infraction. Le bon réflexe : redescendre sans attendre sous la profondeur du palier. À comparer avec « Paliers non exécutés ».",
     profile: seg([...dive(10, 60), [10, 5], [2, 0.3], [9, 1]]),
-    setup: { settings: { fO2: AIR } },
+    // 60 m à l'air : ppO₂ max de 1,6 bar, pour ne montrer que l'alarme de palier
+    setup: { settings: { fO2: AIR, maxPpO2: 1.6 } },
   },
   {
     // 60 → 10 m à 10 m/min, 10 → 2 m à 27 m/min, puis sortie de l'eau sans réimmersion
@@ -217,7 +218,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     description:
       "Même début que « Alarme de palier », mais le plongeur sort de l'eau sans faire ses paliers. L'ordinateur relève une infraction : il affiche SOS et se verrouille, sans plus calculer de paliers. C'est la situation à éviter absolument, car le risque d'accident de décompression est élevé. Après des paliers manqués, on ne replonge pas et on prévient l'encadrement.",
     profile: seg([...dive(10, 60), [10, 5], [2, 0.3], [0, 0.2]]),
-    setup: { settings: { fO2: AIR } },
+    setup: { settings: { fO2: AIR, maxPpO2: 1.6 } },
   },
   {
     // Deux remontées rapides depuis 40 m, chacune suivie d'une redescente, puis 5 min à 20 m ;

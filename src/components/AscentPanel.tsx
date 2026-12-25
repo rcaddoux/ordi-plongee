@@ -18,7 +18,12 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
   const multi = gases.length > 1
   return (
     <div className="ascent-panel" id="ascent-tabpanel" role="tabpanel" aria-labelledby="tab-ascent">
-      {locked && <p className="muted">Ordinateur verrouillé (SOS) : aucun protocole de décompression n’est proposé.</p>}
+      {locked && (
+        <p className="muted">
+          Ordinateur verrouillé (SOS){r.sosReason === 'locked' ? ' depuis une infraction à une plongée précédente' : ''} : aucun
+          protocole de décompression n’est proposé.
+        </p>
+      )}
       {r.sos && tech && (
         <p className="callout danger">
           ⚠ Infraction ({r.sosReason === 'fast-ascent' ? 'remontée rapide' : 'palier non respecté'}) : en mode Tech,
@@ -43,7 +48,7 @@ export function AscentPanel({ r, dive, s, tech }: Props) {
             </span>
           </p>
           {dive.finalPlan.stops.length === 0 ? (
-            <p>Aucun palier obligatoire{s.safetyStop ? ' ; palier de sécurité ajouté.' : '.'}</p>
+            <p>Aucun palier obligatoire{dive.finalPlan.segments.some((sg) => sg.kind === 'safety') ? ' ; palier de sécurité ajouté.' : '.'}</p>
           ) : (
             <table className="data">
               <thead>

@@ -27,10 +27,14 @@ describe('gaz', () => {
     expect(gasMod(1, air)).toBeCloseTo(6)
     expect(gasMod(0.8, air)).toBeCloseTo(10)
     expect(gasMod(0.32, air)).toBeCloseTo(40)
+    // ppO₂ max propre à chaque usage : 1,4 bar au fond (gaz 1), 1,6 bar en décompression
+    expect(gasMod(0.32, { ...air, fO2: 0.32 })).toBeCloseTo(33.75)
+    expect(gasMod(1, { ...air, maxPpO2: 1.2 })).toBeCloseTo(6)
+    expect(gasMod(1, { ...air, maxPpO2Deco: 1.4 })).toBeCloseTo(4)
     expect(gasMod(0.21, { ...air, maxPpO2: 1.4 })).toBeCloseTo(56.67, 1)
     // Pas d'erreur d'arrondi flottant : 1,4 / 0,28 → 40 m tout rond
-    expect(Math.floor(gasMod(0.28, { ...air, maxPpO2: 1.4 }))).toBe(40)
-    expect(Math.floor(gasMod(0.75, { ...air, maxPpO2: 1.2 }))).toBe(6)
+    expect(Math.floor(gasMod(0.28, { ...air, fO2: 0.28, maxPpO2: 1.4 }))).toBe(40)
+    expect(Math.floor(gasMod(0.75, { ...air, maxPpO2Deco: 1.2 }))).toBe(6)
     expect(gasLabel(0.21)).toBe('AIR')
     expect(gasLabel(0.32)).toBe('NX32')
     expect(gasLabel(1)).toBe('O2')
@@ -83,7 +87,7 @@ describe('gaz', () => {
       const r = readout(dive, t, ean50)
       expect(beyondMod(r.state.depth, r.state.fO2, ean50)).toBe(false)
       // Règle 10 m = 1 bar : la ppO₂ réelle reste à moins de 1 % de la ppO₂ max
-      expect(r.ppO2).toBeLessThanOrEqual(ean50.maxPpO2 * 1.01)
+      expect(r.ppO2).toBeLessThanOrEqual((r.state.fO2 === ean50.fO2 ? ean50.maxPpO2 : ean50.maxPpO2Deco) * 1.01)
     }
     // En surface, le plongeur respire de l'air
     expect(dive.segments.at(-1)!.fO2).toBe(0.21)

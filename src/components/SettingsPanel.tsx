@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Settings, gasMod } from '../model/buhlmann'
+import { DEFAULT_SETTINGS, SAFETY_STOP_MIN_DEPTH, type Settings, gasMod } from '../model/buhlmann'
 import { type DisplayMode, REC_PRESETS, type RecPreset } from '../model/modes'
 import { fmtNum, pct } from '../format'
 import { NumField } from './NumField'
@@ -25,6 +25,9 @@ interface Props {
 
 /** Longueur maximale du propriétaire (une ligne de l'écran d'accueil) */
 export const OWNER_MAX = 32
+
+/** ppO₂ max proposées (bar) */
+const PPO2_CHOICES = [1.2, 1.3, 1.4, 1.5, 1.6]
 
 /** Onglets des réglages */
 export type SettingsTab = 'calcul' | 'gaz' | 'remontee' | 'milieu' | 'ordinateur'
@@ -246,15 +249,27 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
             </div>
             <div className="grid2">
               <label className="field">
-                <span>ppO₂ max (MOD{mode === 'tech' ? ' gaz 1 :' : ''} {Math.floor(gasMod(s.fO2, s))} m)</span>
+                <span>ppO₂ max{mode === 'tech' ? ' au fond (gaz 1)' : ''}</span>
                 <select value={s.maxPpO2} onChange={(e) => set('maxPpO2', Number(e.target.value))}>
-                  {[1.2, 1.3, 1.4, 1.5, 1.6].map((v) => (
+                  {PPO2_CHOICES.map((v) => (
                     <option key={v} value={v}>
                       {fmtNum(v, 1)} bar
                     </option>
                   ))}
                 </select>
               </label>
+              {mode === 'tech' && (
+                <label className="field">
+                  <span>ppO₂ max en déco (gaz 2 à 4)</span>
+                  <select value={s.maxPpO2Deco} onChange={(e) => set('maxPpO2Deco', Number(e.target.value))}>
+                    {PPO2_CHOICES.map((v) => (
+                      <option key={v} value={v}>
+                        {fmtNum(v, 1)} bar
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           </>
         )}
@@ -282,7 +297,7 @@ export function SettingsPanel({ s, onChange, mode, onMode, recPreset, onRecPrese
                 checked={s.safetyStop}
                 onChange={(e) => set('safetyStop', e.target.checked)}
               />
-              Palier de sécurité de {s.safetyStopTime} min
+              Palier de sécurité de {s.safetyStopTime} min (plongées de plus de {SAFETY_STOP_MIN_DEPTH} m)
             </label>
           </>
         )}

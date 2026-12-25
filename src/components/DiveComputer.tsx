@@ -416,7 +416,7 @@ export function DiveComputer({
             <div className="lcd-status">
               <span className="lcd-sos-msg">ORDINATEUR VERROUILLÉ</span>
               <br />
-              CALCUL DE DÉCOMPRESSION DÉSACTIVÉ
+              {r.sosReason === 'locked' ? 'INFRACTION À LA PLONGÉE PRÉCÉDENTE' : 'CALCUL DE DÉCOMPRESSION DÉSACTIVÉ'}
             </div>
           </div>
           {controls}

@@ -31,9 +31,17 @@ describe('SNC', () => {
   })
 
   test('élimination en surface : demi-vie de 90 min', () => {
-    const after = updateOxygen({ cns: 0.4, otu: 50 }, 0.21, CNS_HALF_LIFE)
+    const after = updateOxygen({ cns: 0.4, otu: 50 }, 0.21, CNS_HALF_LIFE, true)
     expect(after.cns).toBeCloseTo(0.2)
     expect(after.otu).toBe(50)
+  })
+
+  test('en plongée, le SNC ne diminue pas, même sous 0,5 bar', () => {
+    expect(updateOxygen({ cns: 0.4, otu: 50 }, 0.3, CNS_HALF_LIFE, false)).toEqual({ cns: 0.4, otu: 50 })
+    // 30 min à 33 m au Nitrox 32, puis 60 min à 4 m (ppO₂ 0,45 bar)
+    const nx: Settings = { ...DEFAULT_SETTINGS, fO2: 0.32 }
+    const d = buildDive([{ depth: 33, duration: 2 }, { depth: 33, duration: 28 }, { depth: 4, duration: 3 }, { depth: 4, duration: 60 }], nx, 'computer')
+    expect(readout(d, 93, nx).cns).toBeCloseTo(readout(d, 34, nx).cns, 9)
   })
 })
 
@@ -41,7 +49,7 @@ describe('OTU', () => {
   test('1 OTU par minute à 1 bar, rien sous 0,5 bar', () => {
     expect(otuRatePerMin(1)).toBeCloseTo(1)
     expect(otuRatePerMin(0.5)).toBe(0)
-    expect(updateOxygen({ cns: 0, otu: 0 }, 1, 60).otu).toBeCloseTo(60)
+    expect(updateOxygen({ cns: 0, otu: 0 }, 1, 60, false).otu).toBeCloseTo(60)
   })
 
   test('formule de Lambertsen à 1,6 bar', () => {

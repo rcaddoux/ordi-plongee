@@ -24,6 +24,8 @@ export function parseSetup(raw: unknown): ComputerSetup {
     settings: {
       ...DEFAULT_SETTINGS,
       ...s,
+      // Réglages d'avant la ppO₂ max de décompression : la valeur unique d'alors valait pour tous les gaz
+      maxPpO2Deco: s.maxPpO2Deco ?? s.maxPpO2 ?? DEFAULT_SETTINGS.maxPpO2Deco,
       // Réglages d'avant le multigaz : gaz 2 à 4 par défaut
       decoGases:
         Array.isArray(s.decoGases) && s.decoGases.length === DEFAULT_SETTINGS.decoGases.length

@@ -1,5 +1,5 @@
 import { type DecoGas, type Settings, ambientPressure, updateTissues, withGas } from './buhlmann'
-import { type Dive, type DiveStart, type ProfileSegment, buildDive, oxygenAt, stateAt } from './dive'
+import { type Dive, type DiveStart, type ProfileSegment, SOS_LOCK_HOURS, buildDive, oxygenAt, stateAt } from './dive'
 import { effectiveSettings } from './modes'
 import { updateOxygen } from './oxygen'
 import type { ComputerSetup } from './setup'
@@ -67,19 +67,21 @@ export function pathToSurface(dive: Dive): ProfileSegment[] {
 /**
  * État au départ de la plongée suivante : celui de l'arrivée en surface, puis `interval` minutes
  * à respirer de l'air en surface (désaturation des tissus, élimination du SNC, interdiction de vol
- * qui s'écoule).
+ * qui s'écoule). `locks` (mode Loisir) : après une infraction, l'ordinateur reste verrouillé.
  */
-export function stateAfter(dive: Dive, s: Settings, interval: number): DiveStart {
+export function stateAfter(dive: Dive, s: Settings, interval: number, locks = false): DiveStart {
   const surf = stateAt(dive, dive.surfaceTime, s)
   const air = withGas(s, F_O2_AIR)
   const tissues = updateTissues(surf.tissues, 0, 0, interval, air)
-  const oxygen = updateOxygen(oxygenAt(dive, dive.surfaceTime), ambientPressure(0, s) * F_O2_AIR, interval)
+  const oxygen = updateOxygen(oxygenAt(dive, dive.surfaceTime), ambientPressure(0, s) * F_O2_AIR, interval, true)
   // Interdiction de vol à l'arrivée en surface : celle de cette plongée (comptée depuis la fin de la
   // plongée), ou ce qui reste de celle des plongées précédentes
   const end = dive.endTime ?? dive.surfaceTime
   const own = dive.noFlyHours * 60 + (end - dive.surfaceTime)
   const inherited = (dive.start?.noFly ?? 0) - dive.surfaceTime
-  return { tissues, oxygen, noFly: Math.max(0, Math.max(own, inherited) - interval), interval }
+  // Verrouillage compté depuis la sortie de l'eau ; une plongée faite verrouillé le fait repartir
+  const lock = locks && dive.sosTime !== null ? Math.max(0, SOS_LOCK_HOURS * 60 - interval) : 0
+  return { tissues, oxygen, noFly: Math.max(0, Math.max(own, inherited) - interval), interval, lock }
 }
 
 /**
@@ -102,7 +104,7 @@ export function buildSeries(dives: SeriesDiveInput[], intervals: number[], keepU
     const dive = buildDive(profile, settings, 'computer', opts)
     units.push({ dive, settings, members })
     const next = members[members.length - 1] + 1
-    if (next < dives.length) start = stateAfter(dive, settings, intervals[next - 1])
+    if (next < dives.length) start = stateAfter(dive, settings, intervals[next - 1], keepUnfinishedStop)
   }
   return units
 }

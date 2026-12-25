@@ -3,6 +3,7 @@ import {
   type PlanSegmentKind,
   type Settings,
   type Tissues,
+  SAFETY_STOP_MIN_DEPTH,
   ambientPressure,
   ceilingFixedGF,
   ceilingGF,
@@ -15,6 +16,7 @@ import {
   surfaceGF,
   desaturationTime,
   gasPieces,
+  inSafetyZone,
   updateTissues,
   withGas,
 } from './buhlmann'
@@ -80,6 +82,8 @@ export interface Sample {
   cns: number
   /** OTU cumulées */
   otu: number
+  /** Palier de sécurité restant à faire (min), 0 s'il est fait ou n'est pas demandé */
+  safetyRemaining: number
 }
 
 export interface Dive {
@@ -118,9 +122,12 @@ export interface DiveStart {
   noFly: number
   /** Temps passé en surface depuis la plongée précédente (min) */
   interval: number
+  /** Verrouillage SOS restant au départ (min), 0 si l'ordinateur n'est pas verrouillé */
+  lock: number
 }
 
-export type SosReason = 'ceiling' | 'fast-ascent'
+/** `locked` : ordinateur encore verrouillé par une infraction d'une plongée précédente */
+export type SosReason = 'ceiling' | 'fast-ascent' | 'locked'
 
 /** Délai passé en surface avant que l'ordinateur bascule en mode surface (min). */
 export const SURFACE_MODE_DELAY = 2
@@ -130,9 +137,17 @@ export const FAST_ASCENT_SPEED = 20
 export const FAST_ASCENT_DISTANCE = 15
 /** … comptée entre cette profondeur (m) et la surface, l'ordinateur se verrouille. */
 export const FAST_ASCENT_ZONE = 20
-/** Interdiction de vol (recommandations DAN) : plongée sans palier / avec paliers obligatoires (h). */
+/**
+ * Interdiction de vol (h), d'après les recommandations DAN : plongée isolée sans palier, plongées
+ * répétées sans palier, plongée avec paliers obligatoires (DAN : nettement plus de 18 h).
+ */
 export const NO_FLY_NO_DECO = 12
+export const NO_FLY_REPETITIVE = 18
 export const NO_FLY_DECO = 24
+/** Une plongée est répétée si la précédente s'est terminée depuis moins longtemps (min). */
+export const REPETITIVE_WINDOW = 24 * 60
+/** Durée du verrouillage SOS après la sortie de l'eau (h) ; replonger verrouillé la fait repartir. */
+export const SOS_LOCK_HOURS = 48
 
 /** Durée cumulée de dépassement du plafond déclenchant le mode SOS (min). */
 export const SOS_DELAY = 3
@@ -204,9 +219,28 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
   }
   const bottomEnd = t
 
+  // La remontée calculée dépend du suivi du profil saisi (palier de sécurité déjà fait en partie) :
+  // le profil saisi est donc échantillonné avant, le reste de la plongée après.
+  const dive: Dive = {
+    segments,
+    samples: [],
+    bottomEnd,
+    surfaceTime: d > 0 ? Infinity : bottomEnd,
+    totalTime: bottomEnd,
+    maxDepth: 0,
+    finalPlan: null,
+    sosTime: null,
+    sosReason: null,
+    noFlyHours: opts.start && opts.start.interval <= REPETITIVE_WINDOW ? NO_FLY_REPETITIVE : NO_FLY_NO_DECO,
+    endTime: null,
+    start: opts.start ?? null,
+  }
+  const sampler = diveSampler(dive, s, opts)
+  sampler.run((ts) => ts < bottomEnd - 1e-9)
+
   let finalPlan: AscentPlan | null = null
   if (finalAscent === 'computer' && d > 0) {
-    finalPlan = planAscent(tissues, d, s, 0, gas)
+    finalPlan = planAscent(tissues, d, s, 0, gas, sampler.safetyDueAt(bottomEnd))
     for (const sg of finalPlan.segments) push(planKindToSegment(sg.kind), sg.d1, sg.duration, true)
   } else if (d > 0) {
     // Profil ne finissant pas en surface : remontée directe à la vitesse maximale
@@ -215,72 +249,12 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
   const surfaceTime = t
   push('surface', 0, SURFACE_OBSERVATION)
 
-  const maxDepth = segments.reduce((m, sg) => Math.max(m, sg.d0, sg.d1), 0)
-  const dive: Dive = {
-    segments,
-    samples: [],
-    bottomEnd,
-    surfaceTime,
-    totalTime: t,
-    maxDepth,
-    finalPlan,
-    sosTime: null,
-    sosReason: null,
-    noFlyHours: NO_FLY_NO_DECO,
-    endTime: null,
-    start: opts.start ?? null,
-  }
-
-  // Échantillonnage, avec le suivi des paliers lorsque le plongeur gère lui-même sa remontée
-  // (profil saisi) : un palier atteint est engagé et doit être fait jusqu'au bout, puis
-  // l'ordinateur annonce le suivant. La remontée calculée par l'ordinateur suit déjà son plan.
+  dive.surfaceTime = surfaceTime
+  dive.totalTime = t
+  dive.maxDepth = segments.reduce((m, sg) => Math.max(m, sg.d0, sg.d1), 0)
+  dive.finalPlan = finalPlan
   const n = Math.round(t / SAMPLE_STEP)
-  let active: { depth: number; remaining: number } | null = null
-  let anchor = 0
-  // Toxicité de l'oxygène : cumulée entre deux échantillons avec la ppO₂ moyenne
-  let oxygen: OxygenLoad = opts.start ? { ...opts.start.oxygen } : { cns: 0, otu: 0 }
-  let prevPpO2 = 0
-  for (let i = 0; i <= n; i++) {
-    const st = stateAt(dive, i * SAMPLE_STEP, s)
-    const ppO2 = ambientPressure(st.depth, s) * st.fO2
-    if (i > 0) oxygen = updateOxygen(oxygen, (prevPpO2 + ppO2) / 2, SAMPLE_STEP)
-    prevPpO2 = ppO2
-    const seg = dive.segments[st.segIndex]
-    if (seg?.planned) {
-      active = null
-    } else {
-      if (active && i > 0) {
-        if (atStopDepth(st.depth, active.depth)) active.remaining -= SAMPLE_STEP
-        if (st.depth > active.depth + s.stopIncrement + 1e-9) active = null // redescendu : nouveau calcul
-        else if (active.remaining <= 1e-9) active = null // palier terminé
-        else if (!opts.keepUnfinishedStop && !atStopDepth(st.depth, active.depth)) {
-          // Mode Tech, palier quitté trop tôt (infraction en cours) : il reste exigé tant que les tissus l'imposent.
-          // En mode Loisir, il reste exigé jusqu'à ce que le plongeur y redescende et le termine.
-          const first = needsDeco(st.tissues, s) ? planAscent(st.tissues, st.depth, s, anchor, st.fO2).stops[0] : undefined
-          if (!first || first.depth < active.depth - 1e-9) active = null
-        }
-      }
-      if (!active && st.t < surfaceTime - 1e-9 && needsDeco(st.tissues, s)) {
-        const first = planAscent(st.tissues, st.depth, s, anchor, st.fO2).stops[0]
-        if (first && st.depth <= first.depth + STOP_ARRIVAL) {
-          active = { depth: first.depth, remaining: first.time }
-          anchor = Math.max(anchor, first.depth)
-        }
-      }
-    }
-    dive.samples.push({
-      t: st.t,
-      depth: st.depth,
-      ceiling: st.ceiling,
-      tissues: st.tissues,
-      stopDepth: active?.depth ?? 0,
-      stopRemaining: active ? Math.max(0, active.remaining) : 0,
-      anchor,
-      fO2: st.fO2,
-      cns: oxygen.cns,
-      otu: oxygen.otu,
-    })
-  }
+  sampler.run((_, i) => i <= n)
 
   // Fin de plongée : en surface et plus aucun plafond dépassé
   dive.endTime =
@@ -289,6 +263,14 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
   // Plongée avec paliers obligatoires (plafond apparu avant la fin) : interdiction de vol allongée
   const end = dive.endTime ?? Infinity
   if (dive.samples.some((sm) => sm.t <= end && sm.ceiling > 0)) dive.noFlyHours = NO_FLY_DECO
+
+  // Ordinateur encore verrouillé par une plongée précédente : aucun calcul pendant toute la plongée
+  if (opts.start && opts.start.lock > 0) {
+    dive.sosTime = 0
+    dive.sosReason = 'locked'
+    dive.noFlyHours = NO_FLY_DECO
+    return dive
+  }
 
   // Mode SOS, première des deux causes :
   //  - temps cumulé au-dessus du plafond supérieur à SOS_DELAY ;
@@ -315,6 +297,89 @@ export function buildDive(profile: ProfileSegment[], s: Settings, finalAscent: F
     }
   }
   return dive
+}
+
+/**
+ * Échantillonnage, avec le suivi des paliers lorsque le plongeur gère lui-même sa remontée
+ * (profil saisi) : un palier atteint est engagé et doit être fait jusqu'au bout, puis
+ * l'ordinateur annonce le suivant. La remontée calculée par l'ordinateur suit déjà son plan.
+ * `run` ajoute les échantillons suivants à la plongée tant que la condition est vraie.
+ */
+function diveSampler(dive: Dive, s: Settings, opts: DiveOptions) {
+  let i = 0
+  let active: { depth: number; remaining: number } | null = null
+  let anchor = 0
+  // Toxicité de l'oxygène : cumulée entre deux échantillons avec la ppO₂ moyenne
+  let oxygen: OxygenLoad = opts.start ? { ...opts.start.oxygen } : { cns: 0, otu: 0 }
+  let prevPpO2 = 0
+  // Palier de sécurité : demandé dès que la plongée dépasse SAFETY_STOP_MIN_DEPTH (et de nouveau en entier si
+  // elle y revient), décompté dans sa zone une fois les paliers obligatoires faits.
+  let safety = 0
+  let counting = false
+  const step = () => {
+    const st = stateAt(dive, i * SAMPLE_STEP, s)
+    const ppO2 = ambientPressure(st.depth, s) * st.fO2
+    if (i > 0) oxygen = updateOxygen(oxygen, (prevPpO2 + ppO2) / 2, SAMPLE_STEP, st.depth <= 1e-9)
+    prevPpO2 = ppO2
+    const seg = dive.segments[st.segIndex]
+    if (seg?.planned) {
+      active = null
+    } else {
+      if (active && i > 0) {
+        if (atStopDepth(st.depth, active.depth)) active.remaining -= SAMPLE_STEP
+        if (st.depth > active.depth + s.stopIncrement + 1e-9) active = null // redescendu : nouveau calcul
+        else if (active.remaining <= 1e-9) active = null // palier terminé
+        else if (!opts.keepUnfinishedStop && !atStopDepth(st.depth, active.depth)) {
+          // Mode Tech, palier quitté trop tôt (infraction en cours) : il reste exigé tant que les tissus l'imposent.
+          // En mode Loisir, il reste exigé jusqu'à ce que le plongeur y redescende et le termine.
+          const first = needsDeco(st.tissues, s) ? planAscent(st.tissues, st.depth, s, anchor, st.fO2, safety).stops[0] : undefined
+          if (!first || first.depth < active.depth - 1e-9) active = null
+        }
+      }
+      if (!active && st.t < dive.surfaceTime - 1e-9 && needsDeco(st.tissues, s)) {
+        const first = planAscent(st.tissues, st.depth, s, anchor, st.fO2, safety).stops[0]
+        if (first && st.depth <= first.depth + STOP_ARRIVAL) {
+          active = { depth: first.depth, remaining: first.time }
+          anchor = Math.max(anchor, first.depth)
+        }
+      }
+    }
+    if (s.safetyStop && st.depth > SAFETY_STOP_MIN_DEPTH + 1e-6) safety = s.safetyStopTime
+    // Le temps compte entre deux échantillons qui remplissent tous deux les conditions
+    const inZone = safety > 0 && !active && inSafetyZone(st.depth) && !needsDeco(st.tissues, s)
+    if (inZone && counting) safety = safety > 1.5 * SAMPLE_STEP ? safety - SAMPLE_STEP : 0
+    counting = inZone
+    dive.samples.push({
+      t: st.t,
+      depth: st.depth,
+      ceiling: st.ceiling,
+      tissues: st.tissues,
+      stopDepth: active?.depth ?? 0,
+      stopRemaining: active ? Math.max(0, active.remaining) : 0,
+      anchor,
+      fO2: st.fO2,
+      cns: oxygen.cns,
+      otu: oxygen.otu,
+      safetyRemaining: safety,
+    })
+  }
+  return {
+    run(more: (t: number, i: number) => boolean) {
+      for (; more(i * SAMPLE_STEP, i); i++) step()
+    },
+    /** Palier de sécurité restant à l'instant t, qui suit de près le dernier échantillon */
+    safetyDueAt: (t: number) => safetyDue(dive, stateAt(dive, t, s), s),
+  }
+}
+
+/** Palier de sécurité restant (min) à l'instant de `st`, décompté depuis l'échantillon qui le précède. */
+function safetyDue(dive: Dive, st: DiveState, s: Settings): number {
+  if (!s.safetyStop) return 0
+  if (st.depth > SAFETY_STOP_MIN_DEPTH + 1e-6) return s.safetyStopTime
+  const sm = dive.samples[Math.min(dive.samples.length - 1, Math.floor(st.t / SAMPLE_STEP + 1e-9))]
+  if (!sm) return 0
+  const counting = sm.stopDepth <= 0 && inSafetyZone(sm.depth) && inSafetyZone(st.depth) && !needsDeco(st.tissues, s)
+  return Math.max(0, sm.safetyRemaining - (counting ? st.t - sm.t : 0))
 }
 
 export function segmentIndexAt(dive: Dive, t: number): number {
@@ -480,7 +545,7 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     }
   } else if (phase === 'dive' && surfaceSince === null) {
     // Calcul en temps réel : « que se passerait-il si je remontais maintenant ? »
-    const plan = planAscent(state.tissues, state.depth, s, sm.anchor, state.fO2)
+    const plan = planAscent(state.tissues, state.depth, s, sm.anchor, state.fO2, safetyDue(dive, state, s))
     tts = plan.tts
     let runtime = state.t
     for (const sg of plan.segments) {
@@ -499,6 +564,9 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
       nextStop = { depth: activeStop.depth, time: activeStop.time, kind: 'deco', atStop: activeStop.atStop }
     } else if (stops.length) {
       nextStop = { depth: stops[0].depth, time: stops[0].time, kind: 'deco', atStop: false }
+    } else if (safetyStop) {
+      safetyStop.current = inSafetyZone(state.depth)
+      nextStop = { depth: s.lastStopDepth, time: safetyStop.time, kind: 'safety', atStop: safetyStop.current }
     }
   }
   stops = stops.filter((st) => st.time > 1e-6)
@@ -509,7 +577,8 @@ export function readout(dive: Dive, t: number, s: Settings): ComputerReadout {
     dive.samples.filter((x) => x.t <= state.t + 1e-9 && isAboveCeiling(x.depth, effectiveCeiling(x))).length * SAMPLE_STEP
   const sos = dive.sosTime !== null && state.t >= dive.sosTime - 1e-9
 
-  const own = surfaceSince !== null ? Math.max(0, dive.noFlyHours * 60 - surfaceSince) : 0
+  // Sans immersion (profil vide), seule compte l'interdiction héritée des plongées précédentes
+  const own = surfaceSince !== null && dive.maxDepth > 0 ? Math.max(0, dive.noFlyHours * 60 - surfaceSince) : 0
   const noFlyRemaining = Math.max(own, (dive.start?.noFly ?? 0) - state.t)
 
   return {

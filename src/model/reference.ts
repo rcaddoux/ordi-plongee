@@ -1,5 +1,5 @@
 import { type AscentPlan, type Settings, gasPieces, planAscent, updateTissues, withGas } from './buhlmann'
-import { type Dive, type Segment, effectiveCeiling, gfLowFirstStop, isAboveCeiling } from './dive'
+import { type Dive, SAMPLE_STEP, type Segment, effectiveCeiling, gfLowFirstStop, isAboveCeiling } from './dive'
 
 /** En deçà de cette profondeur (m), un séjour est un palier (sécurité ou décompression), pas un niveau. */
 const STOP_ZONE_MIN = 6
@@ -46,7 +46,8 @@ export function referenceAscent(dive: Dive, s: Settings): ReferenceAscent | null
 
   // Gaz respiré à l'arrivée au début de la remontée (changement éventuel à cette profondeur)
   const gas = gasPieces(start.sg.d0, start.sg.d1, start.sg.t1 - start.sg.t0, start.sg.fO2, s).fO2
-  const plan = planAscent(start.tissues, start.sg.d1, s, 0, gas)
+  const sm = dive.samples[Math.min(dive.samples.length - 1, Math.round(start.sg.t1 / SAMPLE_STEP))]
+  const plan = planAscent(start.tissues, start.sg.d1, s, 0, gas, sm.safetyRemaining)
   let t = start.sg.t1
   const points: [number, number][] = [[t, start.sg.d1]]
   for (const p of plan.segments) {

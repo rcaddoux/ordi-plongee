@@ -93,7 +93,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   --warning: #a86a0e;
   --critical: #c62828;
   --critical-rgb: 198, 40, 40;
-  --disclaimer: #fbb315; /* même couleur que dans le thème Nuit */
+  --disclaimer: #c94a35; /* corail, contraste 4,7:1 sur blanc */
   --accent: #0b7a70;
   --accent-rgb: 11, 122, 112;
   --accent-ink: #ffffff;

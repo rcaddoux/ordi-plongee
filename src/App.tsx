@@ -31,6 +31,7 @@ import { DemoNote, type NotePos } from './components/DemoNote'
 import { fullscreenSupported, useFullscreen } from './components/useFullscreen'
 import { SeriesBar, SeriesFrieze } from './components/SeriesBar'
 import { InstallBanner } from './components/InstallBanner'
+import { type ThemeChoice, parseThemeChoice, useTheme } from './components/theme'
 import { CURRENT_DIVE, type DiveSource, type SeriesState, gasOf, initialSeries } from './components/seriesState'
 import { DEMO_SCENARIOS, demoSetup } from './model/demos'
 import { OWNER_MAX } from './components/SettingsPanel'
@@ -45,6 +46,8 @@ interface Saved extends ComputerSetup {
   owner: string
   /** Interface simple (débutants) ou avancée */
   level: UiLevel
+  /** Thème de l'interface (Nuit, Lagon, ou celui de l'appareil) */
+  theme: ThemeChoice
 }
 
 /**
@@ -64,7 +67,7 @@ const DEFAULT_OWNER = 'R. CADDOUX - CLICHY PLONGÉE'
  */
 function load(): Saved {
   // Première visite : interface simple
-  const fallback: Saved = { ...DEFAULT_SETUP, skin: 'color', sound: true, owner: DEFAULT_OWNER, level: 'simple' }
+  const fallback: Saved = { ...DEFAULT_SETUP, skin: 'color', sound: true, owner: DEFAULT_OWNER, level: 'simple', theme: 'auto' }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback
@@ -76,6 +79,7 @@ function load(): Saved {
       owner: typeof v.owner === 'string' ? v.owner.slice(0, OWNER_MAX) : DEFAULT_OWNER,
       // Réglages enregistrés avant l'existence des niveaux : l'interface complète, comme jusque-là
       level: v.level === 'simple' ? 'simple' : 'advanced',
+      theme: parseThemeChoice(v.theme),
     }
   } catch {
     return fallback
@@ -96,6 +100,8 @@ export default function App() {
   const [owner, setOwner] = useState(initial.owner)
   const [level, setLevel] = useState<UiLevel>(initial.level)
   const advanced = level === 'advanced'
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(initial.theme)
+  const theme = useTheme(themeChoice)
   const [t, setT] = useState(() => {
     const m = /t=([\d.]+)/.exec(window.location.hash)
     return m ? Number(m[1]) : 0
@@ -166,11 +172,11 @@ export default function App() {
   const canFullscreen = useMemo(() => fullscreenSupported(), [])
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound, owner, level } satisfies Saved))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...ownSetup, skin, sound, owner, level, theme: themeChoice } satisfies Saved))
     } catch {
       // stockage indisponible (navigation privée, iframe) : on continue sans sauvegarde
     }
-  }, [ownSetup, skin, sound, owner, level])
+  }, [ownSetup, skin, sound, owner, level, themeChoice])
 
   // Plongées successives : les plongées précédentes (copies de profils mémorisés ou de démonstrations,
   // avec leur gaz) puis la plongée en cours, celle du pavé « Profil de plongée », toujours la dernière.
@@ -334,6 +340,26 @@ export default function App() {
               </button>
             ))}
           </div>
+          {/* Thème : passe de Nuit (sombre) à Lagon (clair) et inversement ; le choix est mémorisé */}
+          <button
+            className="guide-link theme-btn"
+            onClick={() => setThemeChoice(theme === 'nuit' ? 'lagon' : 'nuit')}
+            aria-label={theme === 'nuit' ? 'Passer au thème clair' : 'Passer au thème sombre'}
+            title={theme === 'nuit' ? 'Thème clair (Lagon)' : 'Thème sombre (Nuit)'}
+          >
+            {theme === 'nuit' ? (
+              // Soleil
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            ) : (
+              // Lune
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+              </svg>
+            )}
+          </button>
           <button
             className="guide-link"
             onClick={() => openGuide()}

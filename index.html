@@ -8,6 +8,15 @@
     <meta name="theme-color" content="#0e1114" />
     <meta name="description" content="Simulateur pédagogique d'ordinateur de plongée (Bühlmann ZH-L16C + facteurs de gradient)." />
     <meta name="apple-mobile-web-app-title" content="Déco·Sim" />
+    <script>
+      // Thème appliqué avant le premier affichage (pas d'éclair sombre en thème clair) ; même règle que useTheme
+      try {
+        var t = (JSON.parse(localStorage.getItem('ordi-plongee:v2') || '{}') || {}).theme
+        if (t !== 'nuit' && t !== 'lagon') t = matchMedia('(prefers-color-scheme: light)').matches ? 'lagon' : 'nuit'
+        document.documentElement.dataset.theme = t
+        if (t === 'lagon') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f2faf8')
+      } catch (e) {}
+    </script>
     <title>Déco·Sim – simulateur d’ordinateur de plongée</title>
   </head>
   <body>

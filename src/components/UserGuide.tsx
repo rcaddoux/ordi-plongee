@@ -76,6 +76,12 @@ export function UserGuide({ open, section, onClose }: Props) {
             série de plongées reviennent en avancé. Les sections marquées « avancé » ne concernent que l'interface
             avancée.
           </p>
+          <p>
+            Le bouton soleil / lune, juste à côté, choisit le thème de la page : <b>Nuit</b> (sombre) ou{' '}
+            <b>Lagon</b> (clair, plus lisible en plein soleil). Tant qu'aucun thème n'a été choisi, la page suit le
+            réglage clair ou sombre de l'appareil ; ensuite, le choix est mémorisé. L'écran de l'ordinateur reste noir
+            dans les deux thèmes.
+          </p>
         </details>
 
         <details open id="guide-profil">
@@ -285,7 +291,7 @@ export function UserGuide({ open, section, onClose }: Props) {
             <li>Le curseur permet de se placer à n'importe quel instant.</li>
             <li>
               Les boutons <b>⏮</b> et <b>▶ / ❚❚</b> sont aussi présents sous l'écran de l'ordinateur, suivis du
-              bouton <b>Charger un profil</b> et d'un <b>mini profil</b> de la plongée : la partie déjà parcourue est en bleu et un trait marque l'instant
+              bouton <b>Charger un profil</b> et d'un <b>mini profil</b> de la plongée : la partie déjà parcourue est en turquoise et un trait marque l'instant
               courant. Un clic dans le mini profil place le curseur à cet instant.
             </li>
             <li>
@@ -519,7 +525,7 @@ export function UserGuide({ open, section, onClose }: Props) {
             </li>
             <li>
               <b>SANS PALIER (NDL)</b> : minutes restantes à cette profondeur avant que des paliers deviennent
-              obligatoires. Au-delà de 99 min, l'écran affiche « 99+ ». Sous 5 min, il passe en alerte : en orange à l'écran couleur,
+              obligatoires. Au-delà de 99 min, l'écran affiche « 99+ ». Sous 5 min, il passe en alerte : en jaune à l'écran couleur,
               libellé en vidéo inverse à l'écran monochrome.
             </li>
             <li>
@@ -550,9 +556,9 @@ export function UserGuide({ open, section, onClose }: Props) {
                 <li>
                   Le <b>SNC</b> cumule, en pourcentage, la part consommée de la durée d'exposition admise par les
                   tables NOAA à chaque ppO₂ (par exemple 150 min à 1,4 bar, 45 min à 1,6 bar). Sous 0,5 bar il ne
-                  progresse plus ; il ne diminue qu'en surface, de moitié toutes les 90 minutes. Il passe en orange à 80 % et clignote à
+                  progresse plus ; il ne diminue qu'en surface, de moitié toutes les 90 minutes. Il passe en jaune à 80 % et clignote à
                   100 %. Les <b>OTU</b> (unités de toxicité pulmonaire, formule de Lambertsen) s'ajoutent au-dessus de
-                  0,5 bar (1 OTU par minute à 1 bar) et ne diminuent pas pendant la plongée ; la case passe en orange à
+                  0,5 bar (1 OTU par minute à 1 bar) et ne diminuent pas pendant la plongée ; la case passe en jaune à
                   300, limite courante pour une journée.
                 </li>
               </ul>
@@ -560,7 +566,7 @@ export function UserGuide({ open, section, onClose }: Props) {
               coins haut gauche et haut droit de la zone centrale. En Tech, la zone centrale est coupée en deux : les
               paliers (ou le NDL) à gauche, à la taille de la profondeur et de la durée ; à droite, un mini-graphique sans
               libellé reprend le graphique « % M-value surface » du pavé des compartiments : une barre par
-              compartiment, bleue s'il se charge, verte s'il se désature, orange au-delà du GF haut ;
+              compartiment, bleue s'il se charge, verte s'il se désature, jaune au-delà du GF haut ;
               une ligne sous la zone centrale indique la température de l'eau, les GF et l'heure.
             </li>
             <li>
@@ -814,7 +820,7 @@ export function UserGuide({ open, section, onClose }: Props) {
               plus lent). Les compartiments rapides se vident en une heure environ, les lents gardent leur azote
               pendant des heures : c'est cet azote que la plongée suivante retrouvera. L'échelle est en racine carrée,
               pour que les petites quantités restent visibles ; une barre disparaît quand son compartiment est
-              désaturé, et passe en orange s'il dépasse encore le GF haut. Au-dessus, <b>SATURATION</b> donne le %
+              désaturé, et passe en jaune s'il dépasse encore le GF haut. Au-dessus, <b>SATURATION</b> donne le %
               M-value surface du compartiment directeur et <b>DESAT</b> le temps de désaturation : durée, en restant
               en surface, pour que chaque compartiment revienne à moins de 0,02 bar de l'équilibre avec l'air.
               Contrairement à l'interdiction de vol, forfaitaire, ce temps découle du modèle de Bühlmann. Une fois

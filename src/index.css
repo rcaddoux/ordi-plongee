@@ -1,18 +1,64 @@
 :root {
+  /* Thème « Nuit » (par défaut) : gris sombres, accent turquoise du logo */
   color-scheme: dark;
   --bg: #0e1114;
   --surface-1: #191919;
   --surface-2: #222426;
   --border: #2e3236;
+  --border-strong: #4a5056;
   --text-primary: #efefef;
   --text-secondary: #9c9c9c;
+  --text-body: #d3d3d3;
   --series-1: #338ced; /* bleu : profondeur, saturation */
   --series-2: #e76624; /* orange : plafond */
   --series-3: #00a888; /* aqua : désaturation */
+  --series-3-rgb: 0, 168, 136;
+  --ramp-from: #c4e3ff; /* compartiments : période courte (clair) → longue (foncé) */
+  --ramp-to: #1f5cb8;
   --good: #0aac23;
   --warning: #fbb315;
   --critical: #dc3c3d;
-  --accent: #338ced;
+  --critical-rgb: 220, 60, 61;
+  --accent: #6fe0d0;
+  --accent-rgb: 111, 224, 208;
+  --accent-ink: #063b45; /* texte posé sur l'accent */
+  --link: #6fe0d0;
+  --link-hover: #a9efe5;
+  --fg-rgb: 255, 255, 255; /* voiles de survol et bandes */
+  --shadow-k: 1;
+  --grid: #2a2d30;
+  --grid-soft: #242729;
+  --ref: #c9cdd1;
+  --ref-blue: #7fb4ef;
+  --gas: #3fb950;
+  --caution: #f2c14e;
+  --nitrox: #a6dd84;
+  --nitrox-rgb: 120, 200, 80;
+  --danger-text: #ff7a7b;
+  --danger-border: #8a3536;
+  --danger-bg: #b3261e;
+  --danger-bg-hover: #c9342b;
+  --tooltip-bg: #0b0d0f;
+  --note-bg: rgba(22, 24, 26, 0.92);
+  --thumb-bg: #101214;
+  --scroll: #4a4f55;
+  --scroll-hover: #6b7178;
+  --switch-bg: #3a3f44;
+  --switch-knob: #c9ced3;
+  /* Boîtier de l'ordinateur et ses boutons (relief arrondi) ; l'écran reste noir dans tous les thèmes */
+  --bezel-1: #3a3f45;
+  --bezel-2: #1c1f22;
+  --bezel-3: #2b2f33;
+  --bezel-text: #b8bec4;
+  --bezel-muted: #8f969c;
+  --hw-1: #5d646b;
+  --hw-2: #2a2e32;
+  --hw-border: #15171a;
+  --hw-text: #d7dce0;
+  --mini-all: #7d858c;
+  --bezel-accent: #6fe0d0; /* accent sur le boîtier : toujours le turquoise clair, lisible sur le fond sombre */
+  --fs-1: #24282c;
+  --fs-2: #0b0c0d;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.45;
@@ -24,3 +70,64 @@
 body { margin: 0; min-width: 320px; }
 button, input, select { font: inherit; color: inherit; }
 h1, h2, h3 { margin: 0; font-weight: 600; }
+
+/* Thème « Lagon » (clair) : eau de lagon et encre pétrole, lisible en plein soleil */
+:root[data-theme='lagon'] {
+  color-scheme: light;
+  --bg: #f2faf8;
+  --surface-1: #ffffff;
+  --surface-2: #e3f3f0;
+  --border: #c6e0dc;
+  --border-strong: #8fb9b4;
+  --text-primary: #063b45;
+  --text-secondary: #4a6c70;
+  --text-body: #234e55;
+  --series-1: #1f6fd1;
+  --series-2: #d9541a;
+  --series-3: #0b9e8c;
+  --series-3-rgb: 11, 158, 140;
+  --ramp-from: #8cc0f2;
+  --ramp-to: #0d3b7a;
+  --good: #13853a;
+  --warning: #a86a0e;
+  --critical: #c62828;
+  --critical-rgb: 198, 40, 40;
+  --accent: #0b7a70;
+  --accent-rgb: 11, 122, 112;
+  --accent-ink: #ffffff;
+  --link: #0b7a70;
+  --link-hover: #063b45;
+  --fg-rgb: 6, 59, 69;
+  --shadow-k: 0.35;
+  --grid: #dcebe8;
+  --grid-soft: #e3efec;
+  --ref: #5f7a7e;
+  --ref-blue: #4a86c8;
+  --gas: #13853a;
+  --caution: #8a5a00;
+  --nitrox: #3d7d1c;
+  --nitrox-rgb: 61, 125, 28;
+  --danger-text: #c62828;
+  --danger-border: #e3a3a3;
+  --danger-bg: #c62828;
+  --danger-bg-hover: #a91f1f;
+  --tooltip-bg: #ffffff;
+  --note-bg: rgba(255, 255, 255, 0.94);
+  --thumb-bg: #e8f4f2;
+  --scroll: #a9c7c3;
+  --scroll-hover: #7fa6a1;
+  --switch-bg: #cfe3e0;
+  --switch-knob: #ffffff;
+  --bezel-1: #145864;
+  --bezel-2: #063b45;
+  --bezel-3: #0c4a55;
+  --bezel-text: #a8d8d4;
+  --bezel-muted: #84bcb7;
+  --hw-1: #2f7884;
+  --hw-2: #0a3e48;
+  --hw-border: #04262c;
+  --hw-text: #e0f4f2;
+  --mini-all: #7fa9a6;
+  --fs-1: #145864;
+  --fs-2: #031f25;
+}

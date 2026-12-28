@@ -3,13 +3,10 @@ import { ZHL16C } from '../model/zhl16c'
 /**
  * Rampe séquentielle à une teinte (bleu) : période courte = clair, période longue = foncé.
  * La période des compartiments est une grandeur ordonnée, d'où une rampe plutôt que 16 teintes.
+ * Les deux extrémités viennent du thème (--ramp-from, --ramp-to) : la rampe s'adapte au fond clair ou sombre.
  */
-const RAMP_FROM = [0xc4, 0xe3, 0xff]
-const RAMP_TO = [0x1f, 0x5c, 0xb8]
-
 /** Couleur du compartiment i (0 à 15). */
 export const rampColor = (i: number) => {
-  const f = i / (ZHL16C.length - 1)
-  const c = RAMP_FROM.map((v, k) => Math.round(v + (RAMP_TO[k] - v) * f))
-  return `rgb(${c[0]},${c[1]},${c[2]})`
+  const pct = Math.round((i / (ZHL16C.length - 1)) * 100)
+  return `color-mix(in srgb, var(--ramp-to) ${pct}%, var(--ramp-from))`
 }

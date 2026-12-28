@@ -348,7 +348,7 @@ export function DesaturationChart({ dive, t, s, leading, onSeek }: Props) {
                   strokeWidth={1}
                 />
               ))}
-            {hover && hs && <circle cx={x(hs.depth)} cy={y(hs.tissues[hover.i])} r={5} fill="none" stroke="#fff" strokeWidth={1.5} />}
+            {hover && hs && <circle cx={x(hs.depth)} cy={y(hs.tissues[hover.i])} r={5} fill="none" stroke="var(--text-primary)" strokeWidth={1.5} />}
           </svg>
           {hover && hs && (
             <div className="tooltip" style={{ left: Math.min(W - 230, Math.max(0, x(hs.depth) + 12)), top: 8 }}>

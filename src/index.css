@@ -19,6 +19,7 @@
   --warning: #fbb315;
   --critical: #dc3c3d;
   --critical-rgb: 220, 60, 61;
+  --disclaimer: #fbb315; /* message d'avertissement (outil pédagogique) */
   --accent: #6fe0d0;
   --accent-rgb: 111, 224, 208;
   --accent-ink: #063b45; /* texte posé sur l'accent */
@@ -92,6 +93,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
   --warning: #a86a0e;
   --critical: #c62828;
   --critical-rgb: 198, 40, 40;
+  --disclaimer: #fbb315; /* même couleur que dans le thème Nuit */
   --accent: #0b7a70;
   --accent-rgb: 11, 122, 112;
   --accent-ink: #ffffff;

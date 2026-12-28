@@ -340,6 +340,16 @@ export default function App() {
               </button>
             ))}
           </div>
+          {/* Mobile : un seul bouton, qui affiche le niveau courant et passe à l'autre (même rôle que ci-dessus) */}
+          <button
+            type="button"
+            className="level-toggle"
+            onClick={() => setLevel(advanced ? 'simple' : 'advanced')}
+            aria-label={advanced ? 'Interface avancée : passer à l’interface simple' : 'Interface simple : passer à l’interface avancée'}
+            title={advanced ? 'Passer à l’interface simple' : 'Passer à l’interface avancée'}
+          >
+            {advanced ? 'Avancé' : 'Simple'}
+          </button>
           {/* Thème : passe de Nuit (sombre) à Lagon (clair) et inversement ; le choix est mémorisé */}
           <button
             className="guide-link theme-btn"

@@ -67,7 +67,7 @@ export function UserGuide({ open, section, onClose }: Props) {
           <summary>Interface simple ou avancée</summary>
           <p>
             Le choix <b>Simple / Avancé</b>, en haut de la page à côté du mode d'emploi, règle la quantité d'outils
-            affichés. À la première visite, l'interface est <b>simple</b>, pour débuter : l'ordinateur est en mode
+            affichés (sur un écran étroit, un seul bouton affiche le niveau choisi et passe à l'autre). À la première visite, l'interface est <b>simple</b>, pour débuter : l'ordinateur est en mode
             Loisir, la page montre le profil, sa visualisation et la charge en azote des compartiments à l'instant
             choisi (en % M-value surface). L'interface <b>avancée</b> ajoute le mode Tech et ses facteurs de gradient,
             les plongées successives (section 7), les affichages Pression et Tableau des compartiments, la charge en

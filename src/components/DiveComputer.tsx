@@ -454,6 +454,12 @@ export function DiveComputer({
           </div>
           <div className="lcd">
             {battery}
+            {/* Témoin d'interdiction de vol, à gauche de la batterie */}
+            {r.noFlyRemaining > 0 && (
+              <svg className="lcd-nofly-icon" viewBox="0 0 16 11" width="16" height="11" aria-hidden="true">
+                <path d="M15 5.5C15 4.8 14.4 4.7 13.8 4.7H10L6.6 0.5H5.2L7.4 4.7H3.6L2.4 3H1.4L2 5.5L1.4 8H2.4L3.6 6.3H7.4L5.2 10.5H6.6L10 6.3H13.8C14.4 6.3 15 6.2 15 5.5Z" />
+              </svg>
+            )}
             <div className="lcd-row lcd-top">
               <div className="lcd-cell">
                 <div className="lcd-big">
@@ -465,7 +471,8 @@ export function DiveComputer({
               <div className="lcd-cell lcd-right">
                 {r.noFlyRemaining > 0 && (
                   <div className="lcd-big lcd-nofly-value">
-                    <span className="sr-only">Interdiction de vol </span>✈ {fmtHourMin(Math.ceil(r.noFlyRemaining))}
+                    <span className="sr-only">Interdiction de vol </span>
+                    {fmtHourMin(Math.ceil(r.noFlyRemaining))}
                   </div>
                 )}
               </div>

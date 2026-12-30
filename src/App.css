@@ -887,6 +887,8 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Témoin de batterie, en haut à droite de l'écran */
 .lcd { position: relative; }
 .lcd-battery { position: absolute; top: 7px; right: 14px; display: block; }
+.lcd-nofly-icon { position: absolute; top: 7px; right: 41px; display: block; fill: var(--lcd-attention); }
+.skin-mono .lcd-nofly-icon { fill: var(--lcd-ink); }
 .lcd-battery-case { fill: none; stroke: #bdbdbd; stroke-width: 1.5; }
 .lcd-battery-tip, .lcd-battery-on { fill: #bdbdbd; }
 .lcd-battery-off { fill: none; }

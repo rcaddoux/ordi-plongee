@@ -166,7 +166,7 @@ export default function App() {
     [active.settings, active.mode, active.recPreset],
   )
   // Colonne de l'ordinateur collante sur grand écran : l'affichage reste visible à côté des graphiques
-  const computerColRef = useStickyTop<HTMLDivElement>()
+  const { ref: computerColRef, headerRef } = useStickyTop<HTMLDivElement>()
   // Ordinateur en plein écran : le conteneur passe en plein écran, l'ordinateur est agrandi au centre
   const fs = useFullscreen<HTMLDivElement, HTMLDivElement>()
   const canFullscreen = useMemo(() => fullscreenSupported(), [])
@@ -322,7 +322,7 @@ export default function App() {
   return (
     <HelpContext.Provider value={openGuide}>
     <div className="app">
-      <header className="app-header">
+      <header className="app-header" ref={headerRef}>
         <div className="title-row">
           <h1>
             Déco·Sim <span className="title-sub">Bühlmann ZH-L16C + GF</span>
